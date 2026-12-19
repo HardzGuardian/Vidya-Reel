@@ -1,8 +1,12 @@
 """Local operator commands for the school service."""
 
-import os, sys, getpass, webbrowser
+import getpass
+import os
+import sys
+import webbrowser
+
+from school.auth import ph, provision, setup_file
 from school.store import connect, migrate
-from school.auth import provision, ph, setup_file
 
 
 def main():

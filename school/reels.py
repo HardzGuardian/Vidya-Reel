@@ -135,7 +135,7 @@ def prepare(file, key):
             )
             dest.replace(media_file(key))
         except (ValueError, KeyError, IndexError, subprocess.SubprocessError):
-            raise HTTPException(400, "Cannot process this clip. Choose a playable MP4.")
+            raise HTTPException(400, "Cannot process this clip. Choose a playable MP4.") from None
 
 
 # All reads, even byte ranges and quiz submissions, check current membership.
@@ -200,7 +200,7 @@ def create(file: UploadFile, details: str = Form(), u=teacher, db=Depends(databa
     except ValidationError:
         raise HTTPException(
             400, "Complete all fields including a source, question and explanation."
-        )
+        ) from None
     require(
         len({s.casefold() for s in x.choices}) == 3
         and all(0 < len(s) <= 140 for s in x.choices),
@@ -310,3 +310,4 @@ def reaction(rid: int, x: Reaction, u=student, db=Depends(database)):
         (u["id"], rid, x.value),
     )
     return dict(ok=True)
+

@@ -1,0 +1,569 @@
+import { useState, useRef, useEffect, type FormEvent } from "react";
+import {
+  ArrowUp,
+  ArrowDown,
+  Bookmark,
+  Heart,
+  Brain,
+  Play,
+  CheckCircle2,
+  Upload,
+  BookOpen,
+} from "lucide-react";
+import { api, fields, media, type Context, type Reel } from "./api";
+export function Studio({ c }: { c: Context }) {
+  const [url, show] = useState(""),
+    [step, to] = useState(0);
+  useEffect(
+    () => () => {
+      if (url) URL.revokeObjectURL(url);
+    },
+    [url],
+  );
+  if (!c.rooms.length)
+    return (
+      <div className="empty panel">
+        <h2>Create your first class</h2>
+        <p>Choose who can watch your first reel.</p>
+        <button className="btn lime" onClick={() => c.go("Classes")}>
+          Set up class
+        </button>
+      </div>
+    );
+  async function save(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const raw = fields(e.currentTarget),
+      form = new FormData();
+    const { file, A, B, C, ...info } = raw;
+    form.set("file", file);
+    form.set("details", JSON.stringify({ ...info, choices: [A, B, C] }));
+    await c.run(
+      () => api("reels", form),
+      "Draft saved. Review it to publish.",
+      "My reels",
+    );
+  }
+  return (
+    <form className="editor" onSubmit={save}>
+      <div className="panel pad stack">
+        <div className="row steps2">
+          {["Lesson", "Video", "Quiz"].map((s, i) => (
+            <button
+              type="button"
+              className={step === i ? "active" : ""}
+              key={i}
+              onClick={() => to(i)}
+            >
+              {i + 1}. {s}
+            </button>
+          ))}
+        </div>
+        <fieldset className="stack" hidden={step !== 0}>
+          <label>
+            Title
+            <input
+              name="title"
+              required
+              minLength={2}
+              maxLength={90}
+              placeholder="Why do we lean forward when the bus stops?"
+            />
+          </label>
+          <label>
+            Class
+            <select name="class_id">
+              {c.rooms.map((r) => (
+                <option key={r.id} value={r.id}>
+                  {r.title}
+                </option>
+              ))}
+            </select>
+          </label>
+          <div className="fields">
+            <label>
+              Subject
+              <input
+                name="subject"
+                required
+                defaultValue="Science"
+                minLength={2}
+                maxLength={60}
+              />
+            </label>
+            <label>
+              Language
+              <select name="language">
+                <option>Marathi</option>
+                <option>Hindi</option>
+                <option>English</option>
+              </select>
+            </label>
+          </div>
+          <label>
+            Lesson source
+            <input
+              name="source"
+              required
+              minLength={2}
+              maxLength={320}
+              placeholder="Book, chapter and page"
+            />
+          </label>
+        </fieldset>
+        <fieldset hidden={step !== 1} className="stack">
+          <label className="upload">
+            <Upload />
+            Choose an MP4
+            <input
+              required
+              name="file"
+              type="file"
+              accept="video/mp4"
+              onChange={(e) =>
+                show(
+                  e.target.files?.[0]
+                    ? URL.createObjectURL(e.target.files[0])
+                    : "",
+                )
+              }
+            />
+            <small>Up to 60 MB and 5 minutes. Portrait video works best.</small>
+          </label>
+          {url && <video controls playsInline src={url} />}
+        </fieldset>
+        <fieldset hidden={step !== 2} className="stack">
+          <label>
+            Quiz question
+            <input required name="question" minLength={4} maxLength={220} />
+          </label>
+          {["A", "B", "C"].map((k) => (
+            <label key={k}>
+              Option {k}
+              <input required name={k} maxLength={140} />
+            </label>
+          ))}
+          <label>
+            Correct answer
+            <select name="correct">
+              {["A", "B", "C"].map((x, i) => (
+                <option value={i} key={x}>
+                  {x}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Explain the answer
+            <textarea
+              required
+              name="explanation"
+              minLength={3}
+              maxLength={600}
+            />
+          </label>
+        </fieldset>
+        <div className="between">
+          <button
+            type="button"
+            className="btn"
+            disabled={!step || c.busy}
+            onClick={() => to(step - 1)}
+          >
+            Back
+          </button>
+          {step === 2 ? (
+            <button key="save" className="btn lime" disabled={c.busy}>
+              {c.busy ? "Processing video…" : "Save draft"}
+            </button>
+          ) : (
+            <button
+              key="next"
+              className="btn lime"
+              type="button"
+              onClick={(e) => {
+                const section =
+                  e.currentTarget.form!.querySelectorAll("fieldset")[step];
+                if (
+                  [...section.querySelectorAll("input,select,textarea")].every(
+                    (x) => (x as HTMLInputElement).reportValidity(),
+                  )
+                )
+                  to(step + 1);
+              }}
+            >
+              Continue
+            </button>
+          )}
+        </div>
+      </div>
+      <div className="panel pad stack">
+        <BookOpen />
+        <h3>Before publishing</h3>
+        <p>
+          Check the source, pronunciation and correct answer. A draft is only
+          visible to you and your administrator.
+        </p>
+        <p>
+          Use the question to check one idea. Students see your explanation
+          after they answer.
+        </p>
+      </div>
+    </form>
+  );
+}
+export function Library({ c }: { c: Context }) {
+  const [id, select] = useState<number>(),
+    [checked, tick] = useState(false);
+  const admin = c.user.role === "admin",
+    r = c.reels.find((x) => x.id === id);
+  if (!c.reels.length)
+    return (
+      <div className="panel empty">
+        <Play size={30} />
+        <h2>
+          {admin ? "No lessons to review" : "Your lessons will appear here"}
+        </h2>
+        <p>
+          {admin
+            ? "Teachers can submit their first reel after approval."
+            : "Upload a short video and attach a practice question."}
+        </p>
+      </div>
+    );
+  if (!r)
+    return (
+      <div className="panel table">
+        {c.reels.map((x) => (
+          <button
+            key={x.id}
+            className="between lessonEntry full"
+            onClick={() => {
+              select(x.id);
+              tick(false);
+            }}
+          >
+            <div className="row">
+              <div className="tile tone0">
+                <Play size={18} />
+              </div>
+              <div>
+                <h3>{x.title}</h3>
+                <p>
+                  {x.class_name} · {x.teacher_name}
+                </p>
+                <small>
+                  {x.attempts} attempts · {x.successes} correct
+                </small>
+              </div>
+            </div>
+            <span
+              className={
+                "tag " + (x.state === "published" ? "Biology" : "orange")
+              }
+            >
+              {x.state}
+            </span>
+          </button>
+        ))}
+      </div>
+    );
+  const action = admin
+    ? r.state === "blocked"
+      ? "return"
+      : "block"
+    : r.state === "published"
+      ? "withdraw"
+      : "publish";
+  return (
+    <div className="stack">
+      <button className="back" onClick={() => select(undefined)}>
+        ← All reels
+      </button>
+      <div className="editor">
+        <div className="panel pad stack">
+          <h2>{r.title}</h2>
+          <p>
+            {r.class_name} · {r.language} · {r.state}
+          </p>
+          <video playsInline controls src={media(r.id)} />
+          <small>{r.source}</small>
+        </div>
+        <div className="panel pad stack">
+          <h3>{r.question}</h3>
+          {r.choices.map((s, i) => (
+            <div className={"answer " + (i === r.correct ? "yes" : "")} key={i}>
+              {"ABC"[i]}. {s}
+            </div>
+          ))}
+          <p>{r.explanation}</p>
+          <b>
+            {r.answered} students · {r.attempts} attempts · {r.successes}{" "}
+            correct
+          </b>
+          {r.state === "blocked" && !admin ? (
+            <p>Blocked by the school administrator.</p>
+          ) : (
+            <>
+              {action === "publish" && (
+                <label className="row confirm">
+                  <input
+                    type="checkbox"
+                    checked={checked}
+                    onChange={(e) => tick(e.target.checked)}
+                  />
+                  I reviewed the video, source and quiz.
+                </label>
+              )}
+              <button
+                className="btn lime"
+                disabled={c.busy || (action === "publish" && !checked)}
+                onClick={async () => {
+                  if (
+                    await c.run(
+                      () =>
+                        api(
+                          "reels/" + r.id,
+                          { action, reviewed: checked },
+                          "PUT",
+                        ),
+                      "Publication updated",
+                    )
+                  )
+                    select(undefined);
+                }}
+              >
+                {
+                  {
+                    return: "Return to teacher",
+                    block: "Block reel",
+                    withdraw: "Unpublish",
+                    publish: "Publish to class",
+                  }[action]
+                }
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+export function Feed({ c, saved }: { c: Context; saved: boolean }) {
+  const list = c.reels.filter((r) => !saved || r.saved);
+  const [id, set] = useState<number>();
+  const r = list.find((x) => x.id === id) || list[0];
+  if (!r)
+    return (
+      <div className="empty panel">
+        <Bookmark />
+        <h2>{saved ? "No saved lessons yet" : "No published lessons yet"}</h2>
+        <p>
+          {saved
+            ? "Tap Save on a reel to find it here."
+            : "Your teachers’ lessons appear here once published."}
+        </p>
+        <button
+          className="btn lime"
+          onClick={() => c.go(saved ? "Reels" : "Classes")}
+        >
+          {saved ? "Explore reels" : "My classes"}
+        </button>
+      </div>
+    );
+  return (
+    <div className="playerGrid">
+      <Post
+        key={r.id}
+        r={r}
+        c={c}
+        next={
+          list.length > 1
+            ? (i) =>
+                set(list[(list.indexOf(r) + i + list.length) % list.length].id)
+            : undefined
+        }
+      />
+      <div className="stack">
+        <h2>Class library</h2>
+        {list.map((x) => (
+          <button
+            className={
+              "panel lessonEntry row " + (x.id === r.id ? "selected" : "")
+            }
+            key={x.id}
+            onClick={() => set(x.id)}
+          >
+            <Play size={16} />
+            <div>
+              <h3>{x.title}</h3>
+              <small>
+                {x.class_name} · {x.language}
+              </small>
+            </div>
+            {x.latest === true && <CheckCircle2 size={18} />}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+function Post({
+  r,
+  c,
+  next,
+}: {
+  r: Reel;
+  c: Context;
+  next?: (i: number) => void;
+}) {
+  const video = useRef<HTMLVideoElement>(null),
+    touch = useRef(0);
+  const [quiz, toggle] = useState(false),
+    [answer, set] = useState<{
+      correct: number;
+      explanation: string;
+      choice: number;
+    }>(),
+    [request, renew] = useState(crypto.randomUUID());
+  function begin() {
+    video.current?.pause();
+    toggle(true);
+  }
+  function replay() {
+    toggle(false);
+    set(undefined);
+    renew(crypto.randomUUID());
+    if (video.current) {
+      video.current.currentTime = 0;
+      video.current.play().catch(() => {});
+    }
+  }
+  function respond(choice: number) {
+    c.run(async () => {
+      const result = await api<{ correct: number; explanation: string }>(
+        "reels/" + r.id + "/attempts",
+        { choice, request_id: request },
+      );
+      set({ ...result, choice });
+    });
+  }
+  function react(action: "liked" | "saved") {
+    c.run(() =>
+      api("reels/" + r.id + "/activity", { action, value: !r[action] }, "PUT"),
+    );
+  }
+  return (
+    <div
+      className="panel post stack"
+      onTouchStart={(e) => (touch.current = e.touches[0].clientY)}
+      onTouchEnd={(e) => {
+        const diff = touch.current - e.changedTouches[0].clientY;
+        if (!quiz && Math.abs(diff) > 65) next?.(Math.sign(diff));
+      }}
+    >
+      <div className="between">
+        <div>
+          <h3>{r.title}</h3>
+          <small>
+            {r.teacher_name} · {r.language}
+          </small>
+        </div>
+        {next && (
+          <div className="row">
+            <button
+              className="icon"
+              aria-label="Previous"
+              onClick={() => next(-1)}
+            >
+              <ArrowUp />
+            </button>
+            <button className="icon" aria-label="Next" onClick={() => next(1)}>
+              <ArrowDown />
+            </button>
+          </div>
+        )}
+      </div>
+      <div className="filmBox">
+        <video
+          ref={video}
+          controls
+          playsInline
+          src={media(r.id)}
+          onEnded={begin}
+          onError={() => c.run(async () => {}, "Checking media access…")}
+        />
+        {quiz && (
+          <div className="quizLayer">
+            <div className="stack quiz">
+              <h3>{r.question}</h3>
+              {r.choices.map((s, i) => (
+                <button
+                  key={i}
+                  disabled={!!answer || c.busy}
+                  className={
+                    answer?.correct === i
+                      ? "right"
+                      : answer?.choice === i
+                        ? "miss"
+                        : ""
+                  }
+                  onClick={() => respond(i)}
+                >
+                  {"ABC"[i]}. {s}
+                </button>
+              ))}
+              {answer && (
+                <p>
+                  <b>
+                    {answer.correct === answer.choice
+                      ? "Correct!"
+                      : "Review the answer"}
+                  </b>{" "}
+                  {answer.explanation}
+                </p>
+              )}
+              <div className="row">
+                <button className="btn" onClick={replay}>
+                  Replay
+                </button>
+                {next && (
+                  <button className="btn" onClick={() => next(1)}>
+                    Next reel
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+      <div className="between">
+        <button className="btn lime" onClick={begin}>
+          <Brain size={17} />
+          Quick quiz
+        </button>
+        <div className="row">
+          <button
+            className="icon"
+            aria-label="Like"
+            aria-pressed={r.liked}
+            onClick={() => react("liked")}
+          >
+            <Heart fill={r.liked ? "#ff7960" : "none"} />
+          </button>
+          <button
+            className="icon"
+            aria-label="Save"
+            aria-pressed={r.saved}
+            onClick={() => react("saved")}
+          >
+            <Bookmark fill={r.saved ? "currentColor" : "none"} />
+          </button>
+        </div>
+      </div>
+      <details>
+        <summary>Lesson source</summary>
+        <p>{r.source}</p>
+      </details>
+    </div>
+  );
+}

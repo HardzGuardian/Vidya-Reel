@@ -1,0 +1,445 @@
+body {
+  background: #f6f8f5;
+}
+button:focus-visible {
+  outline: 3px solid #71a723;
+}
+.brand span,
+.badge {
+  background: var(--lime);
+  display: inline-grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  color: #12342a;
+}
+.access {
+  padding: clamp(15px, 2.7vw, 52px);
+  display: grid;
+  grid-template-columns: 1fr 1.03fr;
+  gap: 5%;
+  min-height: 100dvh;
+  background: white;
+}
+.intro {
+  position: relative;
+  isolation: isolate;
+  min-height: 625px;
+  border-radius: 30px;
+  background: #122c2c;
+  overflow: hidden;
+  color: white;
+  padding: 36px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.intro img,
+.intro:before {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-position: 50% 32%;
+  object-fit: cover;
+  z-index: -2;
+}
+.intro:before {
+  content: "";
+  background: linear-gradient(
+    #051c2885,
+    transparent 30%,
+    transparent 48%,
+    #021921e8 95%
+  );
+  z-index: -1;
+}
+.intro h1 {
+  font-size: clamp(35px, 3.6vw, 66px);
+  line-height: 1.08;
+  letter-spacing: -0.05em;
+  margin: 16px 0;
+}
+.intro article span {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--lime);
+  letter-spacing: 2px;
+}
+.intro p {
+  color: #eff7f4;
+  font-size: 16px;
+}
+.access section {
+  align-self: center;
+  width: min(100%, 433px);
+  margin: auto;
+  padding: 22px 0;
+}
+.access section > .stack > .brand {
+  display: none;
+}
+.access .tabs {
+  margin: 0;
+  gap: 6px;
+}
+.access .tabs button {
+  padding: 11px 12px;
+}
+.access section h1 {
+  font-size: 35px;
+  margin-top: 7px;
+}
+.access section small {
+  font-size: 13px;
+}
+.access input {
+  padding: 14px;
+}
+.access form {
+  gap: 15px;
+}
+.access .btn {
+  margin-top: 8px;
+}
+.access .btn,
+.access input {
+  min-height: 48px;
+}
+.access code {
+  overflow-wrap: anywhere;
+}
+.access [role="status"] {
+  padding: 14px;
+  background: #edf8db;
+  border-radius: 9px;
+  color: #263e1e;
+}
+[role="alert"] {
+  padding: 13px;
+  background: #ffede5;
+  color: #993a24;
+  border-radius: 10px;
+  margin-bottom: 10px;
+  overflow-wrap: anywhere;
+}
+.school aside {
+  padding-top: 25px;
+}
+.school aside .brand {
+  padding: 0 12px;
+  margin-bottom: 50px;
+}
+.school .bottom {
+  padding: 18px 12px;
+}
+.school .bottom h3 {
+  margin: 8px 0;
+}
+.school .bottom small,
+.school .wide small {
+  text-transform: capitalize;
+}
+.school .bar {
+  gap: 16px;
+}
+.school .badge {
+  border-radius: 50%;
+  background: #e2f5c4;
+  font-size: 16px;
+}
+.miniBrand {
+  display: none;
+}
+.wide {
+  font-size: 14px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  max-width: 35vw;
+}
+.school main {
+  max-width: 1200px;
+}
+.school form.row input {
+  flex: 1;
+  min-width: 160px;
+}
+.editor,
+.playerGrid {
+  display: grid;
+  gap: 25px;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  align-items: start;
+}
+.editor fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.editor fieldset[hidden] {
+  display: none;
+}
+.editor label:not(.confirm),
+.editor input:not([type="checkbox"]),
+.editor select {
+  width: 100%;
+  min-width: 0;
+}
+.editor .upload {
+  background: #f4f7ef;
+  border-radius: 14px;
+  border: 1px dashed #bbccad;
+  padding: 20px;
+  justify-items: center;
+}
+.editor video,
+.filmBox video {
+  background: #112522;
+  display: block;
+  width: 100%;
+  border-radius: 14px;
+  max-height: 59dvh;
+}
+.steps2 {
+  gap: 6px;
+}
+.steps2 button {
+  border-radius: 8px;
+  padding: 10px;
+  flex: 1;
+  font-size: 13px;
+}
+.steps2 .active,
+.answer.yes {
+  background: #e7fac9;
+}
+.answer {
+  border: 1px solid var(--line);
+  padding: 12px;
+  border-radius: 9px;
+  overflow-wrap: anywhere;
+}
+.lessonEntry {
+  padding: 15px;
+  justify-content: flex-start;
+}
+.lessonEntry.between {
+  justify-content: space-between;
+}
+.lessonEntry.selected,
+.lessonEntry:hover {
+  background: #eaf6dd;
+}
+.post {
+  padding: 17px;
+  gap: 13px;
+}
+.filmBox {
+  position: relative;
+  background: #112522;
+  border-radius: 14px;
+  overflow: hidden;
+}
+.filmBox video {
+  height: 54dvh;
+  min-height: 365px;
+}
+.quizLayer {
+  position: absolute;
+  inset: 0;
+  background: #0b211df0;
+  display: flex;
+  align-items: safe center;
+  color: white;
+  overflow: auto;
+  padding: 21px;
+}
+.quiz {
+  width: 100%;
+  gap: 12px;
+}
+.quiz p {
+  color: #edf4ea;
+}
+.quiz > button {
+  background: white;
+  border-radius: 10px;
+  justify-content: start;
+  padding: 14px;
+  color: #1b3029;
+  overflow-wrap: anywhere;
+}
+.quiz > button:disabled {
+  opacity: 0.83;
+}
+.quiz .right,
+.quiz .btn {
+  background: var(--lime);
+  color: #183322;
+}
+.quiz .miss {
+  background: #ffd8c3;
+}
+.quiz .btn {
+  flex: 1;
+}
+.post .row {
+  gap: 5px;
+}
+.icon[aria-pressed="true"] {
+  background: #eaf6de;
+}
+@media (max-width: 1000px) {
+  .school aside {
+    position: fixed;
+    transform: none;
+    top: auto;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 70px;
+    padding: 5px 0;
+    overflow: hidden;
+    border-top: 1px solid var(--line);
+  }
+  .school aside > .brand,
+  .school aside .bottom,
+  .wide {
+    display: none;
+  }
+  .school nav {
+    display: flex;
+  }
+  .school nav button {
+    flex: 1;
+    flex-direction: column;
+    gap: 3px;
+    height: 58px;
+    font-size: 12px;
+    padding: 3px;
+  }
+  .school .nav.chosen {
+    background: #e7facd;
+  }
+  .school main {
+    padding-bottom: 95px;
+  }
+  .miniBrand {
+    display: block;
+  }
+  .access {
+    gap: 4%;
+    grid-template-columns: 42% 1fr;
+  }
+  .intro {
+    padding: 22px;
+  }
+  .access .tabs button {
+    padding: 10px 8px;
+  }
+}
+@media (max-width: 780px) {
+  .access {
+    display: block;
+    min-height: 100dvh;
+    padding: 0 20px 25px;
+  }
+  .access section > .stack > .brand {
+    display: flex;
+  }
+  .intro {
+    margin: 0 -20px;
+    min-height: 0;
+    height: clamp(130px, 24dvh, 210px);
+    border-radius: 0 0 24px 24px;
+  }
+  .intro article,
+  .intro .brand {
+    display: none;
+  }
+  .intro img {
+    object-position: 50% 31%;
+  }
+  .intro:before {
+    background: none;
+  }
+  .access section h1 {
+    font-size: 28px;
+  }
+  .access section > .stack {
+    gap: 17px;
+  }
+  .access .tabs button {
+    padding: 9px 8px;
+    font-size: 12px;
+  }
+  .access input {
+    font-size: 16px;
+  }
+  .editor,
+  .playerGrid {
+    grid-template-columns: 100%;
+    gap: 15px;
+  }
+  .school .bar {
+    padding: 0 15px;
+    height: 62px;
+  }
+  .school .brand {
+    font-size: 20px;
+    gap: 6px;
+  }
+  .school .brand span,
+  .badge {
+    width: 32px;
+    height: 32px;
+  }
+  .school .bar .row {
+    gap: 6px;
+  }
+  .school .editor .panel {
+    padding: 16px;
+  }
+  .school .lessonEntry {
+    padding: 14px;
+  }
+  .school .quizLayer {
+    padding: 14px;
+  }
+  .steps2 button {
+    padding: 8px 5px;
+  }
+  .post {
+    padding: 12px;
+  }
+  .school header h1 {
+    font-size: 24px;
+  }
+  .filmBox video {
+    height: 52dvh;
+  }
+  .school .post .between h3 {
+    font-size: 16px;
+  }
+  .school .toast {
+    bottom: 85px;
+  }
+  .school .heading {
+    margin-bottom: 16px;
+  }
+  .school .panel .tile {
+    display: none;
+  }
+  .editor fieldset label {
+    font-size: 13px;
+  }
+  .school .table .between {
+    flex-wrap: wrap;
+  }
+  .editor .panel input,
+  .editor textarea {
+    font-size: 16px;
+  }
+}

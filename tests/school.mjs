@@ -1,0 +1,157 @@
+import { chromium } from "playwright";
+import { randomBytes } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { spawn, execFileSync } from "node:child_process";
+import assert from "node:assert/strict";
+import { setTimeout as wait } from "node:timers/promises";
+const db = "browser_" + randomBytes(5).toString("hex"),
+  base = "http://127.0.0.1:8791/",
+  dir = ".vr/" + db;
+let service;
+async function start() {
+  service = spawn(".venv/Scripts/python.exe", ["-m", "tests.live", db], {
+    stdio: "inherit",
+    windowsHide: true,
+  });
+  for (let i = 0; i < 100; i++) {
+    if (service.exitCode !== null) throw Error("startup failed");
+    try {
+      if ((await fetch(base + "api/me")).ok) return;
+    } catch {}
+    await wait(160);
+  }
+  throw Error("No response");
+}
+async function stop() {
+  if (service?.exitCode === null) {
+    const stopped = new Promise((resolve) => service.once("exit", resolve));
+    service.kill();
+    await stopped;
+  }
+}
+const browser = await chromium.launch({ channel: "chrome" }),
+  errors = [];
+async function page(width) {
+  const p = await browser.newPage({ viewport: { width, height: 880 } });
+  p.setDefaultTimeout(6000);
+  p.on("pageerror", (e) => errors.push(e.message));
+  await p.goto(base);
+  return p;
+}
+const click = (p, name) =>
+  p.getByRole("button", { name, exact: true }).first().click();
+const fill = (p, k, v) => p.locator('[name="' + k + '"]').fill(v);
+const see = (p, s) => p.getByText(s, { exact: true }).first().waitFor();
+async function register(p, name, role, code) {
+  await click(p, role + " sign-up");
+  await fill(p, "name", name);
+  await fill(p, "username", name);
+  await fill(p, "password", "testing-only-123");
+  if (code) await fill(p, "code", code);
+  await click(p, code ? "Create student account" : "Request approval");
+}
+try {
+  await start();
+  const a = await page(1360);
+  await a.goto(base + "#setup=" + readFileSync(dir + "/bootstrap.key", "utf8"));
+  await a.reload();
+  await see(a, "Create your school");
+  await a.screenshot({ path: ".vr/setup.png" });
+  await fill(a, "name", "Admin");
+  await fill(a, "username", "owner");
+  await fill(a, "school", "School test");
+  await fill(a, "password", "temporary-123");
+  await click(a, "Create school");
+  await see(a, "People");
+  const t = await page(1360);
+  await see(t, "Welcome back");
+  await t.screenshot({ path: ".vr/signin.png" });
+  await register(t, "Teacher", "Teacher");
+  await t.getByRole("status").waitFor();
+  await click(a, "Refresh");
+  await click(a, "Approve teacher");
+  await see(a, "@teacher · teacher · active");
+  await fill(t, "username", "Teacher");
+  await fill(t, "password", "testing-only-123");
+  await t.locator("form button").click();
+  await click(t, "Classes");
+  await fill(t, "title", "9A Science");
+  await click(t, "Create class");
+  await see(t, "9A Science");
+  const code = await t
+    .locator("button")
+    .filter({ hasText: /[A-F0-9]{10}/ })
+    .first()
+    .textContent();
+  const s = await page(390);
+  await register(s, "Student", "Student", code.trim());
+  await see(s, "No published lessons yet");
+  await click(t, "Create reel");
+  await fill(t, "title", "Why do we move forward?");
+  await fill(t, "source", "Science 1, page 12");
+  await click(t, "Continue");
+  const clip = dir + "/sample.mp4";
+  execFileSync(
+    "ffmpeg",
+    [
+      "-loglevel",
+      "error",
+      "-loop",
+      "1",
+      "-i",
+      "art/portrait1.webp",
+      "-vf",
+      "scale=360:640",
+      "-pix_fmt",
+      "yuv420p",
+      "-t",
+      "3",
+      "-c:v",
+      "libx264",
+      clip,
+    ],
+    { windowsHide: true },
+  );
+  await t.locator('input[type="file"]').setInputFiles(clip);
+  await click(t, "Continue");
+  for (const [k, v] of Object.entries({
+    question: "What resists a change in motion?",
+    A: "Inertia",
+    B: "Heat",
+    C: "Light",
+    explanation: "Objects resist a change in motion.",
+  }))
+    await fill(t, k, v);
+  await click(t, "Save draft");
+  await t.locator(".lessonEntry").first().click();
+  await t.getByRole("checkbox").check();
+  await click(t, "Publish to class");
+  await see(t, "published");
+  await click(s, "Refresh");
+  await s.locator("video").waitFor();
+  await s.waitForFunction(
+    () => document.querySelector("video")?.readyState >= 1,
+  );
+  await s.screenshot({ path: ".vr/student.png" });
+  await click(s, "Quick quiz");
+  await click(s, "A. Inertia");
+  await see(s, "Correct!");
+  await stop();
+  await start();
+  await t.reload();
+  await see(t, "1 attempts · 1 correct");
+  await s.reload();
+  await s.locator("video").waitFor();
+  await t.locator(".lessonEntry").click();
+  await click(t, "Unpublish");
+  await see(t, "withdrawn");
+  await s.reload();
+  await see(s, "No published lessons yet");
+  assert.deepEqual(errors, []);
+  console.log(
+    "PASS: 3 browser contexts, publication, grade, restart, withdrawal",
+  );
+} finally {
+  await browser.close();
+  await stop();
+}

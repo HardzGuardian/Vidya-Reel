@@ -172,7 +172,7 @@ def register(x: Signup, res: Response, db=Depends(database)):
             ),
         ).fetchone()["id"]
     except UniqueViolation:
-        raise HTTPException(409, "Username already taken.")
+        raise HTTPException(409, "Username already taken.") from None
     if x.role == "student":
         enroll(db, uid, x.code)
     if not pending:
@@ -191,7 +191,7 @@ def login(x: Login, res: Response, db=Depends(database)):
     try:
         ph.verify(u["password_hash"] if u else dummy, x.password.get_secret_value())
     except VerifyMismatchError:
-        raise HTTPException(401, "Incorrect username or password.")
+        raise HTTPException(401, "Incorrect username or password.") from None
     require(
         u and u["status"] == "active", "Your account is awaiting approval or disabled."
     )
@@ -304,3 +304,4 @@ def change_member(cid: int, uid: int, x: Access, u=teacher, db=Depends(database)
     )
     audit(db, u, f"class.{cid}.access.{x.active}", uid)
     return dict(ok=True)
+
