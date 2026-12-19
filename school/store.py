@@ -1,5 +1,7 @@
+import json
+import os
 from pathlib import Path
-import os, json
+
 import psycopg
 from psycopg.rows import dict_row
 

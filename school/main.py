@@ -1,12 +1,14 @@
 import os
 from contextlib import asynccontextmanager
+
 from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse, FileResponse
 from fastapi.exceptions import RequestValidationError
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
-from .store import migrate, ROOT
-from . import auth
+
+from . import auth, reels
+from .store import ROOT, migrate
 
 
 @asynccontextmanager
@@ -64,3 +66,7 @@ def index():
 app.mount(
     "/assets", StaticFiles(directory=ROOT / "dist/school/assets", check_dir=False)
 )
+
+
+app.include_router(reels.router)
+

@@ -1,8 +1,11 @@
 """Restore to a new isolated database and check schema. Never overwrite a database."""
 
-import os, uuid, tempfile
+import os
+import tempfile
+import uuid
 from pathlib import Path
-from db.local import run, setup, owner, port, conf, json
+
+from db.local import conf, json, owner, port, run, setup
 
 
 def drill():

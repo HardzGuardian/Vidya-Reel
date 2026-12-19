@@ -2,8 +2,9 @@ from .support import isolate
 
 folder = isolate()
 from fastapi.testclient import TestClient
+
+from school.auth import connect, setup_file
 from school.main import app
-from school.auth import setup_file, connect
 
 
 def client():
@@ -28,7 +29,7 @@ def login(c, name):
     return c.post("/api/login", json={"username": name, "password": "only-for-tests"})
 
 
-def test_school():
+def test_school(tmp_path):
     with client() as admin:
         token = setup_file.read_text()
         assert signup(admin, "owner", "admin", token).is_success
@@ -42,6 +43,9 @@ def test_school():
         assert signup(s, "student", "student", room["code"]).is_success
         assert s.post("/api/classes", json={"title": "Bad"}).status_code == 403
         assert s.get("/api/users").status_code == 403
+        from .publishing import check_publication
+
+        check_publication(admin, t, s, client, signup, login, tmp_path)
         uid = s.get("/api/me").json()["user"]["id"]
         assert t.put(f"/api/classes/1/members/{uid}", json={"active": False}).is_success
         assert (

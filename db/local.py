@@ -1,7 +1,11 @@
 """Initialize a private development cluster without using the system service."""
 
-import json, secrets, subprocess, sys
+import json
+import secrets
+import subprocess
+import sys
 from pathlib import Path
+
 import psycopg
 from psycopg import sql
 
