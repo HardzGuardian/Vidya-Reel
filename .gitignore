@@ -1,0 +1,17 @@
+node_modules/
+*.log
+models/
+local-data/
+__pycache__/
+*.log
+.env*
+*.pdf
+*.zip
+dist/
+previews/
+.venv/
+.pytest_cache/
+.ruff_cache/
+*.pyc
+.vr/
+!.env.example
