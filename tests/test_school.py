@@ -43,6 +43,9 @@ def test_school(tmp_path):
         assert signup(s, "student", "student", room["code"]).is_success
         assert s.post("/api/classes", json={"title": "Bad"}).status_code == 403
         assert s.get("/api/users").status_code == 403
+        from .library import check_library
+
+        check_library(t, s)
         from .publishing import check_publication
 
         check_publication(admin, t, s, client, signup, login, tmp_path)

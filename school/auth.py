@@ -304,4 +304,3 @@ def change_member(cid: int, uid: int, x: Access, u=teacher, db=Depends(database)
     )
     audit(db, u, f"class.{cid}.access.{x.active}", uid)
     return dict(ok=True)
-

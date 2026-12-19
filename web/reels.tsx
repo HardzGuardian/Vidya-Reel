@@ -1,3 +1,4 @@
+import { Books, type Answer } from "./books";
 import { useState, useRef, useEffect, type FormEvent } from "react";
 import {
   ArrowUp,
@@ -12,6 +13,36 @@ import {
 } from "lucide-react";
 import { api, fields, media, type Context, type Reel } from "./api";
 export function Studio({ c }: { c: Context }) {
+  const [answer, useAnswer] = useState<Answer>();
+  return (
+    <div className="editor">
+      <div className="panel pad stack">
+        <Books
+          c={c}
+          draft={(data) => {
+            useAnswer(data);
+            document
+              .querySelector(".editLesson")
+              ?.scrollIntoView({ behavior: "smooth" });
+          }}
+        />
+      </div>
+      <Lesson key={answer?.sources[0].id || "manual"} c={c} answer={answer} />
+    </div>
+  );
+}
+function Lesson({ c, answer }: { c: Context; answer?: Answer }) {
+  const formRef = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (answer?.draft && formRef.current) {
+      for (const [key, value] of Object.entries(answer.draft)) {
+        const el = formRef.current.elements.namedItem(
+          key,
+        ) as HTMLInputElement | null;
+        if (el) el.value = String(value);
+      }
+    }
+  }, [answer]);
   const [url, show] = useState(""),
     [step, to] = useState(0);
   useEffect(
@@ -36,7 +67,14 @@ export function Studio({ c }: { c: Context }) {
       form = new FormData();
     const { file, A, B, C, ...info } = raw;
     form.set("file", file);
-    form.set("details", JSON.stringify({ ...info, choices: [A, B, C] }));
+    form.set(
+      "details",
+      JSON.stringify({
+        ...info,
+        passage: answer?.sources[0].id,
+        choices: [A, B, C],
+      }),
+    );
     await c.run(
       () => api("reels", form),
       "Draft saved. Review it to publish.",
@@ -44,7 +82,14 @@ export function Studio({ c }: { c: Context }) {
     );
   }
   return (
-    <form className="editor" onSubmit={save}>
+    <form ref={formRef} className="stack editLesson" onSubmit={save}>
+      <h2>Lesson details</h2>
+      {answer && (
+        <small>
+          Check the suggested script and quiz against the source before
+          publishing.
+        </small>
+      )}
       <div className="panel pad stack">
         <div className="row steps2">
           {["Lesson", "Video", "Quiz"].map((s, i) => (
@@ -52,6 +97,7 @@ export function Studio({ c }: { c: Context }) {
               type="button"
               className={step === i ? "active" : ""}
               key={i}
+              disabled={i > step}
               onClick={() => to(i)}
             >
               {i + 1}. {s}
@@ -103,6 +149,7 @@ export function Studio({ c }: { c: Context }) {
             Lesson source
             <input
               name="source"
+              readOnly={!!answer}
               required
               minLength={2}
               maxLength={320}
@@ -287,6 +334,7 @@ export function Library({ c }: { c: Context }) {
           </p>
           <video playsInline controls src={media(r.id)} />
           <small>{r.source}</small>
+          {r.citation && <p>{r.citation}</p>}
         </div>
         <div className="panel pad stack">
           <h3>{r.question}</h3>

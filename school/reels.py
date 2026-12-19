@@ -17,6 +17,7 @@ router = APIRouter(prefix="/api/reels")
 
 class Draft(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
+    passage: int | None = None
     class_id: int
     title: str = Field(min_length=2, max_length=90)
     subject: str = Field(min_length=2, max_length=60)
@@ -135,7 +136,9 @@ def prepare(file, key):
             )
             dest.replace(media_file(key))
         except (ValueError, KeyError, IndexError, subprocess.SubprocessError):
-            raise HTTPException(400, "Cannot process this clip. Choose a playable MP4.") from None
+            raise HTTPException(
+                400, "Cannot process this clip. Choose a playable MP4."
+            ) from None
 
 
 # All reads, even byte ranges and quiz submissions, check current membership.
@@ -176,7 +179,7 @@ def listing(u=Depends(user), db=Depends(database)):
         joins = " left join activity v on v.reel=r.id and v.student=%s "
         p = (u["id"], u["id"], *p)
     else:
-        fields += """,r.correct,r.explanation,
+        fields += """,r.correct,r.explanation,r.citation,
           (select count(distinct student) from attempts where reel=r.id) answered,
           (select count(*) from attempts where reel=r.id) attempts,
           (select count(*) from attempts where reel=r.id and right_answer) successes"""
@@ -212,6 +215,15 @@ def create(file: UploadFile, details: str = Form(), u=teacher, db=Depends(databa
             "select 1 from classes where id=%s and teacher=%s", (x.class_id, u["id"])
         ).fetchone()
     )
+    quote = None
+    if x.passage is not None:
+        ref = db.execute(
+            "select p.body,p.page,b.title,b.edition from passages p join books b on p.book=b.id where p.id=%s and b.class_id=%s",
+            (x.passage, x.class_id),
+        ).fetchone()
+        require(ref, "Choose a passage that belongs to this class.", 400)
+        quote = ref["body"]
+        x.source = f"{ref['title']} · {ref['edition']} · p. {ref['page']}"
     key = uuid.uuid4()
     prepare(file, key)
     try:
@@ -231,6 +243,10 @@ def create(file: UploadFile, details: str = Form(), u=teacher, db=Depends(databa
                 x.explanation,
             ),
         ).fetchone()
+        db.execute(
+            "update reels set passage=%s,citation=%s where id=%s",
+            (x.passage, quote, row["id"]),
+        )
         db.commit()
         return row
     except Exception:
@@ -310,4 +326,3 @@ def reaction(rid: int, x: Reaction, u=student, db=Depends(database)):
         (u["id"], rid, x.value),
     )
     return dict(ok=True)
-

@@ -1,3 +1,4 @@
+import { Books } from "./books";
 import { useEffect, useState, useRef, type FormEvent } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -382,8 +383,8 @@ function Rooms({ c }: { c: Context }) {
 }
 const sections = {
   admin: ["People", "Classes", "Moderation"],
-  teacher: ["My reels", "Create reel", "Classes"],
-  student: ["Reels", "Saved", "Classes"],
+  teacher: ["My reels", "Create reel", "Classes", "Ask"],
+  student: ["Reels", "Saved", "Classes", "Ask"],
 };
 const icons: Record<string, typeof Play> = {
   "My reels": Clapperboard,
@@ -391,6 +392,7 @@ const icons: Record<string, typeof Play> = {
   Saved: Bookmark,
   People: Users,
   Classes: GraduationCap,
+  Ask: BookOpen,
   Moderation: ShieldCheck,
   "Create reel": Plus,
 };
@@ -554,7 +556,11 @@ function App() {
             )}
           </header>
           {err && <div role="alert">{err}</div>}
-          {page === "Classes" ? (
+          {page === "Ask" ? (
+            <div className="panel pad slim">
+              <Books c={c} />
+            </div>
+          ) : page === "Classes" ? (
             <Rooms c={c} />
           ) : page === "People" ? (
             <People c={c} />

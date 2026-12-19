@@ -7,7 +7,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from . import auth, reels
+from . import auth, books, reels
 from .store import ROOT, migrate
 
 
@@ -39,7 +39,7 @@ async def protect(req: Request, call_next):
             or req.headers.get("sec-fetch-site", "same-origin") != "same-origin"
         ):
             return JSONResponse({"detail": "Use the school app."}, 403)
-        size = req.headers.get("content-length", "")
+        size = req.headers.get("content-length", "0" if req.method == "DELETE" else "")
         if not size.isdigit() or int(size) > 65 * 1024**2:
             return JSONResponse(
                 {"detail": "Request too large or missing a length."}, 413
@@ -70,3 +70,5 @@ app.mount(
 
 app.include_router(reels.router)
 
+
+app.include_router(books.router)

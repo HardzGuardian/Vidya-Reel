@@ -22,6 +22,7 @@ export type Reel = {
   subject: string;
   language: string;
   source: string;
+  citation?: string;
   teacher_name: string;
   question: string;
   choices: string[];

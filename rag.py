@@ -103,6 +103,9 @@ def answer(question,doc):
                 hits=retrieve(alias,doc)
                 break
     if not hits:return dict(answer='I could not find enough evidence in this source. Try another topic or source.',sources=[],mode='No match')
+    return quoted_answer(question,hits)
+
+def quoted_answer(question,hits):
     text=hits[0]['text']
     candidates=[s.strip() for s in re.split(r'(?<=[.!?।])\s+',text) if len(s.strip())>=15 and s.endswith(('.','!','।'))]
     if not candidates:return dict(answer=text,sources=hits,mode='Closest passage · check relevance')
@@ -129,3 +132,4 @@ def answer(question,doc):
         result=tok.decode(y[0,length:],skip_special_tokens=True).strip()
     valid=result in candidates and result in text
     return dict(answer=result if valid else text,sources=hits,mode='Qwen · source excerpt' if valid else 'Closest passage · check relevance')
+

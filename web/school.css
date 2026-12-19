@@ -443,3 +443,45 @@ button:focus-visible {
     font-size: 16px;
   }
 }
+.bookReader select,
+.bookReader input,
+.bookReader label {
+  width: 100%;
+  min-width: 0;
+}
+.bookReader {
+  overflow-wrap: anywhere;
+}
+.bookReader .passage {
+  white-space: pre-wrap;
+  max-height: 330px;
+  overflow: auto;
+}
+.editor > .panel:has(.bookReader) {
+  grid-column: 2;
+  grid-row: 1;
+}
+.editLesson {
+  grid-column: 1;
+  grid-row: 1;
+}
+.editor > .panel:has(.bookReader) .between {
+  flex-wrap: wrap;
+}
+.editor .bookReader h2 {
+  font-size: 18px;
+}
+.editLesson .steps2 button:disabled {
+  opacity: 0.7;
+}
+@media (max-width: 780px) {
+  .editor > .panel:has(.bookReader),
+  .editLesson {
+    grid-column: 1;
+    grid-row: auto;
+  }
+  .school nav button {
+    font-size: 11px;
+    min-width: 0;
+  }
+}
