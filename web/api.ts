@@ -1,4 +1,5 @@
 export type Person = {
+  practice_id: string;
   id: number;
   name: string;
   username: string;

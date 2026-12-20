@@ -1,3 +1,4 @@
+import { checkGames } from "./games.mjs";
 import { chromium } from "playwright";
 import { randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -122,6 +123,7 @@ try {
   await click(s, "Quick quiz");
   await click(s, "A. Inertia");
   await see(s, "Correct!");
+  await checkGames(s, click, see);
   await stop();
   await start();
   await t.reload();

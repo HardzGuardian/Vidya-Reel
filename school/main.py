@@ -8,7 +8,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from . import auth, books, jobs, reels
+from . import auth, books, jobs, practice, reels
 from .store import ROOT, migrate
 
 
@@ -55,7 +55,7 @@ async def protect(req: Request, call_next):
     resp.headers["X-Content-Type-Options"] = "nosniff"
     resp.headers["Referrer-Policy"] = "no-referrer"
     resp.headers["Content-Security-Policy"] = (
-        "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'; object-src 'none'"
+        "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; media-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'; object-src 'none'"
     )
     if not req.url.path.startswith("/assets/"):
         resp.headers["Cache-Control"] = "private, no-store"
@@ -80,3 +80,4 @@ app.include_router(reels.router)
 
 app.include_router(books.router)
 app.include_router(jobs.router)
+app.include_router(practice.router)

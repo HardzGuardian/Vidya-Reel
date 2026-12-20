@@ -62,7 +62,7 @@ def session(db, uid, response):
 
 def find_user(req, db):
     return db.execute(
-        """select a.id,a.username,a.role,a.name from sessions s join accounts a on a.id=s.user_id
+        """select a.id,a.username,a.role,a.name,a.practice_id from sessions s join accounts a on a.id=s.user_id
       where s.digest=%s and s.expires>now() and a.status='active'""",
         (digest(req.cookies.get(cookie, "")),),
     ).fetchone()

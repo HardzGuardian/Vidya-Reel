@@ -1,8 +1,10 @@
+import { Games } from "./games";
 import { Books } from "./books";
 import { useEffect, useState, useRef, type FormEvent } from "react";
 import { createRoot } from "react-dom/client";
 import {
   Play,
+  Gamepad2,
   ShieldCheck,
   GraduationCap,
   Users,
@@ -384,12 +386,13 @@ function Rooms({ c }: { c: Context }) {
 const sections = {
   admin: ["People", "Classes", "Moderation"],
   teacher: ["My reels", "Create reel", "Classes", "Ask"],
-  student: ["Reels", "Saved", "Classes", "Ask"],
+  student: ["Reels", "Saved", "Play", "Classes", "Ask"],
 };
 const icons: Record<string, typeof Play> = {
   "My reels": Clapperboard,
   Reels: Clapperboard,
   Saved: Bookmark,
+  Play: Gamepad2,
   People: Users,
   Classes: GraduationCap,
   Ask: BookOpen,
@@ -542,7 +545,9 @@ function App() {
                         " published · " +
                         reels.reduce((a, r) => a + (r.attempts || 0), 0) +
                         " quiz attempts"
-                      : user.name + " · " + user.role}
+                      : page === "Play"
+                        ? "Practice at your own pace. Games don’t affect your grades."
+                        : user.name + " · " + user.role}
               </p>
             </div>
             {page === "My reels" && (
@@ -556,7 +561,9 @@ function App() {
             )}
           </header>
           {err && <div role="alert">{err}</div>}
-          {page === "Ask" ? (
+          {page === "Play" ? (
+            <Games c={c} />
+          ) : page === "Ask" ? (
             <div className="panel pad slim">
               <Books c={c} />
             </div>

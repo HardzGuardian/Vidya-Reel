@@ -43,6 +43,24 @@ def test_school(tmp_path):
         assert signup(s, "student", "student", room["code"]).is_success
         assert s.post("/api/classes", json={"title": "Bad"}).status_code == 403
         assert s.get("/api/users").status_code == 403
+        from uuid import uuid4
+
+        data = dict(
+            profile=s.get("/api/me").json()["user"]["practice_id"],
+            round_id=str(uuid4()),
+            game="match",
+            outcome="solved",
+            tries=5,
+            hints=0,
+        )
+        assert t.post("/api/practice", json=data).status_code == 403
+        assert (
+            s.post("/api/practice", json={**data, "profile": str(uuid4())}).status_code
+            == 403
+        )
+        assert s.post("/api/practice", json=data).is_success
+        assert s.post("/api/practice", json=data).is_success
+        assert s.get("/api/practice").json() == [dict(game="match", rounds=1, best=5)]
         from .library import check_library
 
         check_library(t, s)
