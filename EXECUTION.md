@@ -7,11 +7,11 @@ The [build plan](BUILD_PLAN.md) defines the full release. The [setup guide](READ
 | M0 · Baseline | Git tags, isolated PostgreSQL and pgvector, versioned schema, private local media, backup and recovery drill | School-managed hosting and automated encrypted backup retention |
 | M1 · School | One-time bootstrap, login, reset command, staff approval, expiring class codes, server-authorized MP4 playback and review, teacher publishing, withdrawal and retry-safe quiz results | Independent physical classroom devices |
 | M2 · Retrieval | Teacher source editor, text and scan extraction, page-aware indexing, multilingual embeddings, BM25, scoped access, grounded excerpt selection and unsupported-query fallback | Labelled evaluation set, scan quality checks and language-specific retrieval benchmarks |
-| M3 · Studio | Suggested topic, source-derived narration, automatic fill-in-the-blank question, choices and editable explanation. Teacher confirmation required | More question types, handling of syllabus headings alone and review in every language |
-| M4 · Video | Queued MP4 rendering with speech, animated cat or illustrated scenes, subtitles, preview and import. English and Marathi tested through UI. Hindi rendered directly | Higgsfield API, spending controls, multi-quality delivery and teacher pronunciation review |
-| M5 · Learning | One active reel, swipe and button navigation, follows, saves, search, paged list, quiz feedback, progress, missed-question retries, Ask and source page access | Server pagination, authored chapter playlists, accessibility and device testing |
+| M3 · Studio | Suggested topic, source-derived narration, automatic fill-in-the-blank question, choices and editable explanation. Teacher confirmation required Includes application and recall choices for four concepts. | More subjects, handling of syllabus headings alone and teacher review in every language |
+| M4 · Video | Queued MP4 rendering with speech, animated cat or illustrated scenes, subtitles, preview and import. Neural English, Hindi and Marathi samples, four animated experiments, low-data playback, optional approval-gated Seedance integration | Live provider validation, invoice reconciliation and teacher pronunciation review |
+| M5 · Learning | One active reel, swipe and button navigation, follows, saves, search, paged list, chapter playlists, quiz feedback, progress, missed-question retries, Ask and source page access | Server pagination, accessibility and device testing |
 | M5a · Games | Computer chess, local two-player chess, three checked mate-in-one puzzles, three mini-games, hints, same-browser resumption and synchronized personal results | Assigned activities, larger puzzle bank and device trials |
-| M6 · Operations | School reports, admin review, quiz aggregates, recent clips, temporary offline playback, delayed quiz feedback, separate practice totals and recovery tooling | Persistent offline packs, school language settings, monitoring and provider budgets |
+| M6 · Operations | School reports, admin review, quiz aggregates, recent clips, temporary playback, encrypted 24-hour offline downloads, delayed feedback, separate practice totals, provider reservation limits and recovery tooling | School language settings, monitoring and live billing verification |
 | M7 · Pilot | Local release and runbook | Choose the school environment, deploy over HTTPS, obtain approval, run supervised trials and measure learning outcomes |
 
 ## Verification evidence
@@ -19,12 +19,18 @@ The [build plan](BUILD_PLAN.md) defines the full release. The [setup guide](READ
 - TypeScript, Prettier, production build and Ruff checks passed. The API integration test passed. The installed AnyIO pytest plugin emits a deprecation warning.
 - The Chrome suite exercised administrator, teacher and mobile-width student sessions on one PC. It verified a Marathi publication, a wrong answer and retry, one offline attempt, restart, withdrawal, and a second English lesson built from reviewed notes. The test reloaded My reels and reopened the draft to check its citation.
 - With Chrome offline after loading the app, the game suite completed a two-player checkmate, three puzzles and all three mini-games. It also checked a computer move and game recovery after reload. Seven results appeared after reconnection. API tests covered duplicate submissions and wrong-account rejection.
-- A populated recovery drill copied three accounts, one class, one source, two lessons, three attempts, seven game results and four checksummed MP4 files to an independent recovery database and directory. Sessions were excluded.
+- A populated recovery drill copied three accounts, one class, one source, two lessons, four attempts, seven game results and four checksummed MP4 files to an independent recovery database and directory. Sessions were excluded.
 - The school service uses port 8766. The test service uses port 8791. The historical prototype remains separate on port 8765. No paid API calls or public deployments were made.
+
+## Second local release
+
+- A synthetic multilingual smoke test checked four answerable queries and one unsupported query per language against four indexed pages. All 15 passed. A warm local run measured 5.1 ms median and 7.6 ms p95, excluding source ingestion and answer generation. These fixtures informed the matching changes, so the numbers do not measure independent classroom accuracy or large-library performance.
+- The local renderer produced four original portrait examples and verified stream types, dimensions, durations and audio/video alignment. Use tests.render_samples to recreate the MP4s and inspect frames in .vr/samples. Teacher pronunciation assessment remains outstanding.
+- Chrome reopened the app offline, rejected a wrong passphrase, played an encrypted download, queued a quiz answer and synchronized on reconnect. One Marathi test clip was 296,745 bytes at standard quality and 122,893 bytes with data saver.
+- The API suite simulated provider submission, price mismatch, duplicate prevention, permissions, timeouts, failed host validation, downloads and school spending limits. The browser suite keeps paid generation disabled. No credentials or credits were used.
 
 ## Next execution order
 
-1. Benchmark retrieval and speech quality using approved Marathi, Hindi and English material. Add regression cases for unsupported syllabus topics and low-quality scans.
-2. Add low-data playback, chapter playlists and durable offline lesson packs with explicit device retention controls.
-3. Integrate the paid provider after confirming account access, a spending ceiling, rights to uploaded material and the school’s data policy. Keep publication separate from generation.
-4. Complete deployment hardening, monitor backups and run the supervised physical-device pilot. Record school feedback in the next release checklist.
+1. Collect school-approved chapters and an independent teacher-labelled evaluation set. Review timing, vocabulary, student comprehension and pronunciation on physical phones.
+2. Validate provider pricing and media-host access with the school’s authorized account before any paid test. Verify actual invoices and retention policies.
+3. Configure production HTTPS hosting, backups, monitoring and the supervised school pilot. Track student recall and teacher edit time.

@@ -11,7 +11,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from . import auth, books, jobs, practice, reels
+from . import auth, books, jobs, practice, provider, reels
 from .store import ROOT, migrate
 
 
@@ -96,3 +96,4 @@ app.include_router(reels.router)
 app.include_router(books.router)
 app.include_router(jobs.router)
 app.include_router(practice.router)
+app.include_router(provider.router)

@@ -653,3 +653,17 @@ button:focus-visible {
 .downloadPack input {
   width: 100%;
 }
+.providerJobs {
+  overflow-wrap: anywhere;
+  margin-top: 14px;
+}
+.providerJobs section {
+  border-top: 1px solid #dfe8dd;
+  padding: 16px 0;
+}
+.providerJobs .btn {
+  white-space: normal;
+}
+.providerJobs .between {
+  flex-wrap: wrap;
+}

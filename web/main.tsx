@@ -1,3 +1,4 @@
+import { Provider } from "./provider";
 import { OfflineReader, prune } from "./packs";
 import { useSync } from "./offline";
 import { Games } from "./games";
@@ -386,7 +387,7 @@ function Rooms({ c }: { c: Context }) {
   );
 }
 const sections = {
-  admin: ["People", "Classes", "Moderation"],
+  admin: ["People", "Classes", "Moderation", "Renders"],
   teacher: ["My reels", "Create reel", "Classes", "Ask"],
   student: ["Reels", "Saved", "Play", "Classes", "Ask"],
 };
@@ -399,6 +400,7 @@ const icons: Record<string, typeof Play> = {
   Classes: GraduationCap,
   Ask: BookOpen,
   Moderation: ShieldCheck,
+  Renders: Clapperboard,
   "Create reel": Plus,
 };
 function App() {
@@ -582,6 +584,8 @@ function App() {
             </div>
           ) : page === "Classes" ? (
             <Rooms c={c} />
+          ) : page === "Renders" ? (
+            <Provider />
           ) : page === "People" ? (
             <People c={c} />
           ) : page === "Create reel" ? (

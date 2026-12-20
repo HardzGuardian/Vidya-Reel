@@ -1,3 +1,4 @@
+import { Provider } from "./provider";
 import { useState, useEffect } from "react";
 import { api } from "./api";
 type Job = {
@@ -58,6 +59,15 @@ export function Render({
     circuit: "Electricity · switch and bulb",
     plant: "Photosynthesis · leaf and sunlight",
   };
+  const prompt =
+    "Create a " +
+    Math.max(4, Math.min(15, seconds)) +
+    "-second portrait 9:16 educational reel featuring an original ginger cat with round glasses. Begin with a close-up, then show " +
+    (scene === "none" ? "a classroom example" : diagrams[scene]) +
+    ". Keep the same presenter. Accurate physics. Use a clear " +
+    lang +
+    " voice. Speak exactly this dialogue: " +
+    text;
   function reset() {
     invalidate();
     set("");
@@ -286,19 +296,15 @@ export function Render({
           Copy this prompt into your video tool and upload its MP4 below. Check
           generation costs in that service.
         </p>
-        <textarea
-          rows={5}
-          readOnly
-          value={
-            "Create an approximately " +
-            seconds +
-            "-second portrait 9:16 educational reel featuring an original ginger cat with round glasses. Start with a close-up. Show " +
-            (scene === "none" ? "a classroom example" : diagrams[scene]) +
-            " during the explanation. Keep captions clear of the bottom controls. Use a clear " +
-            lang +
-            " voice. Dialogue: " +
-            text
-          }
+        <textarea rows={5} readOnly value={prompt} />
+        <Provider
+          input={{
+            prompt,
+            lang,
+            seconds: text.trim().length >= 6 ? seconds : 0,
+            load,
+            disabled: busy,
+          }}
         />
       </details>
     </div>

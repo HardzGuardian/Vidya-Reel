@@ -64,6 +64,9 @@ def test_school(tmp_path):
         from .library import check_library
 
         check_library(t, s)
+        from .provider import check_provider
+
+        check_provider(admin, t, s)
         from .publishing import check_publication
 
         check_publication(admin, t, s, client, signup, login, tmp_path)

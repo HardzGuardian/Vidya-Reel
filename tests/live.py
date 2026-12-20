@@ -5,6 +5,7 @@ import uvicorn
 
 from db.local import setup
 
+os.environ["VIDYA_HF_ENABLE"]="0"
 name = sys.argv[1]
 assert name.startswith("browser_") and name.isidentifier()
 os.environ["VIDYA_DATABASE_URL"] = setup(name)

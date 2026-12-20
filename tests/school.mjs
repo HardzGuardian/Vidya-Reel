@@ -64,6 +64,9 @@ try {
   await fill(a, "password", "temporary-123");
   await click(a, "Create school");
   await see(a, "People");
+  await click(a, "Renders");
+  await a.getByText(/^Paid generation is off/).waitFor();
+  await click(a, "People");
   const t = await page(1360);
   await see(t, "Welcome back");
   await t.screenshot({ path: ".vr/signin.png" });
@@ -96,6 +99,9 @@ try {
     .getByPlaceholder("Write one short explanation in the selected language.")
     .fill("बस थांबली तरी शरीराचा वरचा भाग पुढे सरकतो.");
   await click(t, "Animated cat teacher");
+  await t.getByText("Use Higgsfield instead", { exact: true }).click();
+  await t.getByText(/^Paid generation is off/).waitFor();
+  await t.getByText("Use Higgsfield instead", { exact: true }).click();
   await click(t, "Render narrated MP4");
   await t
     .getByText("Ready. Preview your clip below before continuing.")
