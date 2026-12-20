@@ -160,7 +160,9 @@ def frame(background, t, level):
     return im.resize((540, 960), Image.Resampling.BILINEAR)
 
 
-def frames(audio, rate):
+def frames(audio, rate, scene="none", start=0):
+    from .demos import compose
+
     samples = np.frombuffer(audio, dtype="<i2").astype(np.float32)
     bg = classroom()
     level = 0.0
@@ -168,4 +170,6 @@ def frames(audio, rate):
         block = samples[i * rate // FPS : (i + 1) * rate // FPS]
         strength = min(1.0, float(np.sqrt(np.mean(block * block))) / 2700)
         level = 0.35 * level + 0.65 * strength
-        yield frame(bg, i / FPS, level).tobytes()
+        yield compose(
+            frame(bg, i / FPS, level), scene, i / FPS, start, len(samples) / rate
+        ).tobytes()

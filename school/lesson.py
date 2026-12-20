@@ -151,6 +151,7 @@ def plan(src, question, result):
     result["quizzes"] = quizzes
     result["draft"] = dict(
         title=question[:90],
+        chapter=src["title"],
         subject=src["subject"],
         language=lang,
         class_id=src["class_id"],

@@ -60,6 +60,16 @@ function Lesson({ c, answer }: { c: Context; answer?: Answer }) {
   const [language, setLanguage] = useState(
     String(answer?.draft?.language || "Marathi"),
   );
+  const [rendering, renderWait] = useState(false);
+  function clearClip() {
+    const input = formRef.current?.elements.namedItem(
+      "file",
+    ) as HTMLInputElement | null;
+    if (input?.files?.[0]?.name === "illustrated-science.mp4") {
+      input.value = "";
+      show("");
+    }
+  }
   const [url, show] = useState(""),
     [step, to] = useState(0);
   useEffect(
@@ -114,7 +124,7 @@ function Lesson({ c, answer }: { c: Context; answer?: Answer }) {
               type="button"
               className={step === i ? "active" : ""}
               key={i}
-              disabled={i > step}
+              disabled={rendering || i > step}
               onClick={() => to(i)}
             >
               {i + 1}. {s}
@@ -157,12 +167,44 @@ function Lesson({ c, answer }: { c: Context; answer?: Answer }) {
               Language
               <select
                 name="language"
-                onChange={(e) => setLanguage(e.target.value)}
+                onChange={(e) => {
+                  clearClip();
+                  setLanguage(e.target.value);
+                }}
               >
                 <option>Marathi</option>
                 <option>Hindi</option>
                 <option>English</option>
               </select>
+            </label>
+          </div>
+          <div className="chapterFields">
+            <label>
+              Chapter playlist · optional
+              <input
+                name="chapter"
+                placeholder="Forces and motion"
+                maxLength={100}
+                list="chapters"
+              />
+              <datalist id="chapters">
+                {Array.from(
+                  new Set(c.reels.map((x) => x.chapter).filter(Boolean)),
+                ).map((k) => (
+                  <option key={k} value={k} />
+                ))}
+              </datalist>
+            </label>
+            <label>
+              Order
+              <input
+                name="sequence_no"
+                type="number"
+                min="1"
+                max="999"
+                required
+                defaultValue={1}
+              />
             </label>
           </div>
           <label>
@@ -181,6 +223,9 @@ function Lesson({ c, answer }: { c: Context; answer?: Answer }) {
           <Render
             initial={answer?.script || answer?.answer || ""}
             lang={language}
+            suggested={answer?.scene || "none"}
+            invalidate={clearClip}
+            renderWait={renderWait}
             load={(f) => {
               const el = formRef.current?.elements.namedItem(
                 "file",
@@ -198,6 +243,7 @@ function Lesson({ c, answer }: { c: Context; answer?: Answer }) {
             <input
               required
               name="file"
+              disabled={rendering}
               type="file"
               accept="video/mp4"
               onChange={(e) =>
@@ -247,7 +293,7 @@ function Lesson({ c, answer }: { c: Context; answer?: Answer }) {
           <button
             type="button"
             className="btn"
-            disabled={!step || c.busy}
+            disabled={rendering || !step || c.busy}
             onClick={() => to(step - 1)}
           >
             Back
@@ -259,6 +305,7 @@ function Lesson({ c, answer }: { c: Context; answer?: Answer }) {
           ) : (
             <button
               key="next"
+              disabled={rendering}
               className="btn lime"
               type="button"
               onClick={(e) => {
@@ -472,20 +519,42 @@ export function Library({ c }: { c: Context }) {
 export function Feed({ c, saved }: { c: Context; saved: boolean }) {
   const all = c.reels.filter((r) => !saved || r.saved);
   const [id, set] = useState<number>(),
+    [chapter, choose] = useState(""),
     [mode, filter] = useState("All"),
     [review, queue] = useState<number[]>([]),
     [query, search] = useState(""),
     [page, browse] = useState(0);
   const missed = all.filter((x) => x.latest === false);
+  const group = (r: Reel) => r.class_id + "|" + r.subject + "|" + r.chapter;
+  const chapters = new Map(
+    all
+      .filter((x) => x.chapter)
+      .map((x) => [
+        group(x),
+        x.class_name + " · " + x.subject + " · " + x.chapter,
+      ]),
+  );
+  const selected = chapters.has(chapter) ? chapter : "";
   const list = all.filter(
     (x) =>
+      (!selected || group(x) === selected) &&
       (mode === "All" ||
         (mode === "Review" ? review.includes(x.id) : x.following)) &&
-      [x.title, x.class_name, x.subject, x.language, x.teacher_name, x.source]
+      [
+        x.title,
+        x.class_name,
+        x.subject,
+        x.language,
+        x.teacher_name,
+        x.source,
+        x.chapter,
+      ]
         .join(" ")
         .toLowerCase()
         .includes(query.trim().toLowerCase()),
   );
+  if (selected)
+    list.sort((a, b) => a.sequence_no - b.sequence_no || a.id - b.id);
   const r = list.find((x) => x.id === id) || list[0];
   const current = Math.min(page, Math.max(0, Math.ceil(list.length / 8) - 1));
   if (!all.length)
@@ -573,6 +642,28 @@ export function Feed({ c, saved }: { c: Context; saved: boolean }) {
         )}
         <div className="stack learningProgress">
           <h2>Class library</h2>
+          {chapters.size > 0 && (
+            <label>
+              Chapter playlist
+              <select
+                value={selected}
+                onChange={(e) => {
+                  choose(e.target.value);
+                  browse(0);
+                  set(undefined);
+                  filter("All");
+                  search("");
+                }}
+              >
+                <option value="">All chapters</option>
+                {Array.from(chapters).map(([key, v]) => (
+                  <option key={key} value={key}>
+                    {v}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           <div>
             <small>
               {all.filter((x) => x.latest === true).length} of {all.length}{" "}
@@ -607,7 +698,8 @@ export function Feed({ c, saved }: { c: Context; saved: boolean }) {
               <div>
                 <h3>{x.title}</h3>
                 <small>
-                  {x.class_name} · {x.language}
+                  {x.chapter ? x.chapter + " · " + x.sequence_no : x.class_name}{" "}
+                  · {x.language}
                 </small>
               </div>
               {x.latest === true && <CheckCircle2 size={18} />}
@@ -658,7 +750,14 @@ function Post({
       choice: number;
     }>(),
     [request, renew] = useState(crypto.randomUUID());
-  const clip = useClip(r.id);
+  const preference = "vr.quality." + c.user.practice_id;
+  const [low, quality] = useState(
+    () => localStorage.getItem(preference) === "low",
+  );
+  const checkpoint = useRef<{ time: number; paused: boolean } | undefined>(
+    undefined,
+  );
+  const clip = useClip(r.id, low);
   const [queued, pending] = useState(false),
     [failed, fail] = useState(false);
   useEffect(() => {
@@ -766,7 +865,15 @@ function Post({
           preload="auto"
           controls
           playsInline
-          src={clip.url || media(r.id)}
+          src={clip.url || media(r.id, low)}
+          onLoadedMetadata={(e) => {
+            const saved = checkpoint.current;
+            if (!saved) return;
+            checkpoint.current = undefined;
+            e.currentTarget.currentTime = saved.time;
+            if (saved.paused) e.currentTarget.pause();
+            else e.currentTarget.play().catch(() => {});
+          }}
           onEnded={begin}
           onError={() => c.run(async () => {}, "Checking media access…")}
         />
@@ -847,6 +954,26 @@ function Post({
       <details>
         <summary>Source and reporting</summary>
         <p>{r.source}</p>
+        <label className="playbackQuality">
+          Playback quality
+          <select
+            disabled={!!clip.url || clip.working}
+            value={low ? "low" : "standard"}
+            onChange={(e) => {
+              const v = video.current;
+              if (v)
+                checkpoint.current = {
+                  time: v.currentTime,
+                  paused: v.paused || quiz,
+                };
+              quality(e.target.value === "low");
+              localStorage.setItem(preference, e.target.value);
+            }}
+          >
+            <option value="standard">Standard</option>
+            <option value="low">Data saver · up to 360p</option>
+          </select>
+        </label>
         {clip.url ? (
           <p>
             Ready for offline practice. Stay on this reel. Your answer syncs

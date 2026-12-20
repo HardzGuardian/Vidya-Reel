@@ -3,6 +3,8 @@ import shutil
 import subprocess
 import tempfile
 import uuid
+from pathlib import Path
+from threading import BoundedSemaphore
 from typing import Literal
 
 from fastapi import APIRouter, Depends, Form, HTTPException, UploadFile
@@ -18,6 +20,8 @@ router = APIRouter(prefix="/api/reels")
 class Draft(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
     passage: int | None = None
+    chapter: str = Field(default="", max_length=100)
+    sequence_no: int = Field(default=1, ge=1, le=999)
     class_id: int
     title: str = Field(min_length=2, max_length=90)
     subject: str = Field(min_length=2, max_length=60)
@@ -56,8 +60,6 @@ def prepare(file, key):
         400,
     )
     with tempfile.TemporaryDirectory(dir=MEDIA) as tmp:
-        from pathlib import Path
-
         src = Path(tmp) / "in.mp4"
         dest = Path(tmp) / "out.mp4"
         with src.open("wb") as stream:
@@ -172,7 +174,7 @@ def authorized(db, u, rid, lock=""):
 @router.get("")
 def listing(u=Depends(user), db=Depends(database)):
     where, p = access(u)
-    fields = """r.id,r.title,r.subject,r.language,r.class_id,r.source,r.question,r.choices,r.state,c.title class_name,a.name teacher_name,r.published_at"""
+    fields = """r.id,r.title,r.chapter,r.sequence_no,r.subject,r.language,r.class_id,r.source,r.question,r.choices,r.state,c.title class_name,a.name teacher_name,r.published_at"""
     if u["role"] == "student":
         fields += """,coalesce(v.liked,false) liked,coalesce(v.saved,false) saved,
         exists(select 1 from follows where teacher=c.teacher and student=%s) as following,
@@ -249,8 +251,8 @@ def create(file: UploadFile, details: str = Form(), u=teacher, db=Depends(databa
             ),
         ).fetchone()
         db.execute(
-            "update reels set passage=%s,citation=%s where id=%s",
-            (x.passage, quote, row["id"]),
+            "update reels set passage=%s,citation=%s,chapter=%s,sequence_no=%s where id=%s",
+            (x.passage, quote, x.chapter, x.sequence_no, row["id"]),
         )
         db.commit()
         return row
@@ -259,11 +261,73 @@ def create(file: UploadFile, details: str = Form(), u=teacher, db=Depends(databa
         raise
 
 
+_transcode = BoundedSemaphore(1)
+
+
+def compact(path):
+    # A derived cache. Only the master must be backed up.
+    target = path.with_suffix(".360.mp4")
+    if not target.exists():
+        with _transcode:
+            if not target.exists():
+                with tempfile.TemporaryDirectory(dir=MEDIA) as tmp:
+                    dest = Path(tmp) / "small.mp4"
+                    try:
+                        subprocess.run(
+                            [
+                                "ffmpeg",
+                                "-v",
+                                "error",
+                                "-nostdin",
+                                "-i",
+                                str(path),
+                                "-vf",
+                                r"scale=min(360\,iw):min(640\,ih):force_original_aspect_ratio=decrease:force_divisible_by=2",
+                                "-r",
+                                "20",
+                                "-c:v",
+                                "libx264",
+                                "-preset",
+                                "veryfast",
+                                "-crf",
+                                "28",
+                                "-maxrate",
+                                "425k",
+                                "-bufsize",
+                                "850k",
+                                "-c:a",
+                                "aac",
+                                "-ac",
+                                "1",
+                                "-b:a",
+                                "48k",
+                                "-movflags",
+                                "+faststart",
+                                str(dest),
+                            ],
+                            check=True,
+                            timeout=150,
+                            capture_output=True,
+                        )
+                        dest.replace(target)
+                    except (OSError, subprocess.SubprocessError):
+                        return path
+    return target if target.stat().st_size < path.stat().st_size else path
+
+
 @router.get("/{rid}/media")
-def video(rid: int, u=Depends(user), db=Depends(database)):
+def video(
+    rid: int,
+    quality: Literal["standard", "low"] = "standard",
+    u=Depends(user),
+    db=Depends(database),
+):
     row = authorized(db, u, rid)
     path = media_file(row["media"])
     require(path.is_file(), "Media unavailable.", 404)
+    if quality == "low":
+        path = compact(path)
+        authorized(db, u, rid)
     return FileResponse(path, media_type="video/mp4")
 
 

@@ -612,3 +612,21 @@ button:focus-visible {
   color: #194332;
   line-height: 1.55;
 }
+.chapterFields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 80px;
+  gap: 10px;
+}
+.chapterFields input,
+.learningProgress select,
+.playbackQuality select {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+.playbackQuality {
+  margin: 15px 0;
+}
+.learningProgress label {
+  min-width: 0;
+}

@@ -87,7 +87,7 @@ export function useSync(
   }, [profile]);
   return message;
 }
-export function useClip(id: number) {
+export function useClip(id: number, low = false) {
   const [url, set] = useState(""),
     [working, wait] = useState(false),
     [error, tell] = useState("");
@@ -101,7 +101,7 @@ export function useClip(id: number) {
     wait(true);
     tell("");
     try {
-      const r = await fetch(media(id));
+      const r = await fetch(media(id, low));
       if (!r.ok) throw new Error();
       const blob = await r.blob();
       if (blob.size > 80 * 1024 * 1024)

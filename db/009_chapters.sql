@@ -1,0 +1,1 @@
+ALTER TABLE reels ADD COLUMN chapter text NOT NULL DEFAULT '', ADD COLUMN sequence_no int NOT NULL DEFAULT 1 CHECK(sequence_no BETWEEN 1 AND 999);

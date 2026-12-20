@@ -60,6 +60,11 @@ def check_publication(admin, t, s, client, signup, login, tmp_path):
     assert signup(outsider, "outsider", "student", other["code"]).is_success
     assert outsider.get("/api/reels").json() == []
     assert outsider.get(root + "/media").status_code == 404
+    assert outsider.get(root + "/media?quality=low").status_code == 404
+    assert (
+        s.get(root + "/media?quality=low", headers={"Range": "bytes=0-99"}).status_code
+        == 206
+    )
     assert outsider.get("/api/practice").json() == []
     assert outsider.put(root + "/following", json={"value": True}).status_code == 404
     assert s.put(root + "/following", json={"value": True}).is_success

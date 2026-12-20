@@ -23,6 +23,8 @@ export type Reel = {
   subject: string;
   language: string;
   source: string;
+  chapter: string;
+  sequence_no: number;
   citation?: string;
   teacher_name: string;
   question: string;
@@ -78,4 +80,5 @@ export async function api<T = unknown>(
 export function fields(form: HTMLFormElement) {
   return Object.fromEntries(new FormData(form).entries());
 }
-export const media = (id: number) => "/api/reels/" + id + "/media";
+export const media = (id: number, low = false) =>
+  "/api/reels/" + id + "/media" + (low ? "?quality=low" : "");

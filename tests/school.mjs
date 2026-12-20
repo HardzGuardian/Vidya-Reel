@@ -90,6 +90,7 @@ try {
   await click(t, "Create reel");
   await fill(t, "title", "Why do we move forward?");
   await fill(t, "source", "Science 1, page 12");
+  await fill(t, "chapter", "Motion");
   await click(t, "Continue");
   await t
     .getByPlaceholder("Write one short explanation in the selected language.")
@@ -98,7 +99,7 @@ try {
   await click(t, "Render narrated MP4");
   await t
     .getByText("Ready. Preview your clip below before continuing.")
-    .waitFor({ timeout: 45000 });
+    .waitFor({ timeout: 90000 });
   await t.locator("video").waitFor();
   await click(t, "Continue");
   for (const [k, v] of Object.entries({
@@ -120,6 +121,7 @@ try {
     () => document.querySelector("video")?.readyState >= 2,
   );
   await s.screenshot({ path: ".vr/student.png" });
+  await s.getByLabel("Chapter playlist").selectOption({ index: 1 });
   await click(s, "+ Follow");
   await click(s, "Following");
   await click(s, "Quick quiz");
@@ -135,6 +137,12 @@ try {
     .locator("summary")
     .filter({ hasText: "Source and reporting" })
     .click();
+  await s.getByLabel("Playback quality").selectOption("low");
+  await s.waitForFunction(
+    () =>
+      document.querySelector("video")?.currentSrc.includes("quality=low") &&
+      document.querySelector("video").readyState >= 2,
+  );
   await click(s, "Prepare offline practice");
   await s.getByText(/^Ready for offline practice/).waitFor();
   await s.context().setOffline(true);
@@ -185,6 +193,9 @@ try {
   assert.equal(await prompt.inputValue(), "Explain Inertia");
   await click(t, "Find lesson material");
   await t.getByText("Use in reel", { exact: true }).waitFor({ timeout: 90000 });
+  await click(t, "Recall a term");
+  await book.getByText(/____/).waitFor();
+  await click(t, "Apply the idea");
   await click(t, "Use in reel");
   const draft = t.locator(".editLesson");
   assert.equal(
@@ -206,10 +217,15 @@ try {
     await draft.locator('[name="question"]').inputValue(),
     /trolley/,
   );
+  assert.equal(
+    await t.getByLabel("Animated demonstration").inputValue(),
+    "inertia",
+  );
+  await t.screenshot({ path: ".vr/studio-v2.png", fullPage: true });
   await click(t, "Render narrated MP4");
   await t
     .getByText("Ready. Preview your clip below before continuing.")
-    .waitFor({ timeout: 55000 });
+    .waitFor({ timeout: 100000 });
   await click(t, "Continue");
   await click(t, "Save draft");
   await t
