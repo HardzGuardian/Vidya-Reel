@@ -66,42 +66,69 @@ def narrate(text, language, art, dest):
         (tmp / "lines.srt").write_text("".join(subs), encoding="utf8")
         style = "FontName=Nirmala UI,Fontsize=17,Bold=1,Outline=1,Shadow=0,MarginV=36,Alignment=2"
         filters = f"scale=540:960:force_original_aspect_ratio=increase,crop=540:960,subtitles=lines.srt:force_style='{style}'"
-        subprocess.run(
+        animated = art == 7
+        source = (
             [
-                "ffmpeg",
-                "-nostdin",
-                "-loglevel",
-                "error",
+                "-f",
+                "rawvideo",
+                "-pixel_format",
+                "rgb24",
+                "-video_size",
+                "540x960",
+                "-framerate",
+                "24",
+                "-i",
+                "pipe:0",
+            ]
+            if animated
+            else [
                 "-loop",
                 "1",
                 "-framerate",
                 "24",
                 "-i",
                 str(ROOT / f"art/portrait{art}.webp"),
-                "-i",
-                "audio.wav",
-                "-vf",
-                filters,
-                "-c:v",
-                "libx264",
-                "-tune",
-                "stillimage",
-                "-preset",
-                "veryfast",
-                "-pix_fmt",
-                "yuv420p",
-                "-c:a",
-                "aac",
-                "-movflags",
-                "+faststart",
-                "-shortest",
-                "-y",
-                str(dest),
-            ],
-            cwd=tmp,
-            check=True,
-            timeout=130,
+            ]
         )
+        command = [
+            "ffmpeg",
+            "-nostdin",
+            "-loglevel",
+            "error",
+            *source,
+            "-i",
+            "audio.wav",
+            "-vf",
+            filters,
+            "-c:v",
+            "libx264",
+            "-preset",
+            "veryfast",
+            "-pix_fmt",
+            "yuv420p",
+            "-c:a",
+            "aac",
+            "-movflags",
+            "+faststart",
+            "-shortest",
+            "-y",
+            str(dest),
+        ]
+        if not animated:
+            subprocess.run(command, cwd=tmp, check=True, timeout=130)
+            return
+        from .presenter import frames
+
+        with subprocess.Popen(command, cwd=tmp, stdin=subprocess.PIPE) as encoder:
+            try:
+                for data in frames(audio, rate):
+                    encoder.stdin.write(data)
+                encoder.stdin.close()
+                if encoder.wait(timeout=15):
+                    raise ValueError("Video encoding failed")
+            finally:
+                if encoder.poll() is None:
+                    encoder.kill()
 
 
 if __name__ == "__main__":

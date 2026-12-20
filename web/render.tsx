@@ -20,7 +20,7 @@ export function Render({
   load: (file: File) => void;
 }) {
   const [text, edit] = useState(initial.slice(0, 500)),
-    [art, pick] = useState(0),
+    [art, pick] = useState(7),
     [status, set] = useState(""),
     [busy, wait] = useState(false),
     [jobs, list] = useState<Job[]>([]);
@@ -78,7 +78,20 @@ export function Render({
   }
   return (
     <div className="stack">
-      <h3>Create an illustrated reel</h3>
+      <h3>Choose your presenter</h3>
+      <button
+        type="button"
+        className={"btn " + (art === 7 ? "lime" : "")}
+        aria-pressed={art === 7}
+        onClick={() => pick(7)}
+      >
+        Animated cat teacher
+      </button>
+      <small>
+        {art === 7
+          ? "The cat moves and speaks with your narration."
+          : "A still illustration with narration and captions."}
+      </small>
       <label>
         Narration · {lang}
         <textarea
@@ -89,6 +102,7 @@ export function Render({
           onChange={(e) => edit(e.target.value)}
         />
       </label>
+      <small>Or choose an illustrated scene</small>
       <div className="illustrations">
         {portraits.map((url, i) => (
           <button
@@ -133,7 +147,8 @@ export function Render({
               disabled={busy || j.language !== lang}
               onClick={() => useVideo(j.id).catch((e) => set(e.message))}
             >
-              {j.language} · {j.script.slice(0, 23)}…
+              {j.language} · {j.artwork === 7 ? "Cat" : "Scene"} ·{" "}
+              {j.script.slice(0, 23)}…
             </button>
           ))}
         <small>

@@ -3,10 +3,36 @@
 import getpass
 import os
 import sys
+import threading
+import time
 import webbrowser
 
 from school.auth import ph, provision, setup_file
 from school.store import connect, migrate
+
+BASE = "http://127.0.0.1:8766/"
+
+
+def ready():
+    import httpx
+
+    try:
+        response = httpx.get(BASE + "api/me", timeout=1, trust_env=False)
+        return response.status_code == 200 and "school" in response.json()
+    except (httpx.HTTPError, ValueError):
+        return False
+
+
+def launch():
+    for _ in range(90):
+        if ready():
+            url = BASE
+            if setup_file.is_file():
+                url += "#setup=" + setup_file.read_text().strip()
+            webbrowser.open(url)
+            return
+        time.sleep(0.35)
+    print("The school app is still starting. Run the launcher again when ready.")
 
 
 def main():
@@ -35,11 +61,11 @@ def main():
                 (row["id"],),
             )
         return
-    if args and args[0] == "setup":
-        if not setup_file.exists():
-            raise SystemExit("Administrator already created")
-        webbrowser.open("http://127.0.0.1:8766/#setup=" + setup_file.read_text())
-        return
+    if args and args[0] in ("setup", "open"):
+        if ready():
+            launch()
+            return
+        threading.Thread(target=launch, daemon=True).start()
     import uvicorn
 
     uvicorn.run("school.main:app", host="127.0.0.1", port=8766)

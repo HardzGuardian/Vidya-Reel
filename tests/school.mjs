@@ -94,7 +94,7 @@ try {
   await t
     .getByPlaceholder("Write one short explanation in the selected language.")
     .fill("बस थांबली तरी शरीराचा वरचा भाग पुढे सरकतो.");
-  await click(t, "Motion");
+  await click(t, "Animated cat teacher");
   await click(t, "Render narrated MP4");
   await t
     .getByText("Ready. Preview your clip below before continuing.")

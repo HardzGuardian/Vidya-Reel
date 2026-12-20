@@ -21,7 +21,7 @@ wake = threading.Event()
 class Render(BaseModel):
     script: str = Field(min_length=6, max_length=500)
     language: Literal["English", "Marathi", "Hindi"]
-    artwork: int = Field(ge=0, le=6)
+    artwork: int = Field(ge=0, le=7)
 
 
 def output(jid):
