@@ -202,7 +202,10 @@ try {
       .inputValue(),
     /Inertia/i,
   );
-  assert.match(await draft.locator('[name="question"]').inputValue(), /____/);
+  assert.match(
+    await draft.locator('[name="question"]').inputValue(),
+    /trolley/,
+  );
   await click(t, "Render narrated MP4");
   await t
     .getByText("Ready. Preview your clip below before continuing.")

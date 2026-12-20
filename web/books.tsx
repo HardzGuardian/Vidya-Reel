@@ -14,6 +14,8 @@ export type Answer = {
   draft?: Record<string, string | number>;
   answer: string;
   script?: string;
+  scene?: string;
+  quizzes?: Array<Record<string, string | number>>;
   sources: Page[];
 };
 export function Books({
@@ -28,6 +30,7 @@ export function Books({
     [pages, set] = useState<string[]>([]),
     [idx, change] = useState(0),
     [topic, suggest] = useState(""),
+    [quiz, choose] = useState(0),
     [lang, language] = useState("English"),
     [adding, add] = useState(false),
     [busy, working] = useState(""),
@@ -278,6 +281,7 @@ export function Books({
               perform("Looking up a passage…", async () => {
                 show(undefined);
                 expand("");
+                choose(0);
                 show(await api<Answer>("books/" + current.id + "/ask", data));
               });
             }}
@@ -331,9 +335,67 @@ export function Books({
               </button>
               {passage && <p className="passage">{passage}</p>}
               {draft && (
-                <button className="btn lime" onClick={() => draft(answer)}>
-                  Use in reel
-                </button>
+                <div className="studioPreview stack">
+                  <h3>Lesson plan</h3>
+                  {answer.scene !== "none" && (
+                    <small>
+                      The opening question and example are teaching suggestions.
+                      Check them against your chapter.
+                    </small>
+                  )}
+                  {answer.script?.split("\n").map((text, i) => (
+                    <div key={i}>
+                      <small>
+                        {
+                          [
+                            "Opening question",
+                            "From your page",
+                            answer.scene === "none" ? "Reflect" : "Example",
+                          ][i]
+                        }
+                      </small>
+                      <p>{text}</p>
+                    </div>
+                  ))}
+                  {!answer.script && (
+                    <p>Shorten the passage in the narration editor.</p>
+                  )}
+                  {!!answer.quizzes?.length ? (
+                    <>
+                      <div className="row wrap">
+                        {answer.quizzes.map((q, i) => (
+                          <button
+                            key={i}
+                            className={"btn " + (i === quiz ? "dark" : "")}
+                            aria-pressed={i === quiz}
+                            onClick={() => choose(i)}
+                          >
+                            {q.kind === "Apply"
+                              ? "Apply the idea"
+                              : "Recall a term"}
+                          </button>
+                        ))}
+                      </div>
+                      <p>{answer.quizzes[quiz]?.question}</p>
+                    </>
+                  ) : (
+                    <p>
+                      Add a question in the Quiz step. This excerpt doesn’t have
+                      enough distinct terms.
+                    </p>
+                  )}
+                  <button
+                    className="btn lime"
+                    onClick={() =>
+                      draft({
+                        ...answer,
+                        draft: { ...answer.draft, ...answer.quizzes?.[quiz] },
+                      })
+                    }
+                  >
+                    Use in reel
+                  </button>
+                </div>
               )}
             </div>
           )}

@@ -47,7 +47,10 @@ def check_library(t, s):
     )
     generated = t.post(url + "/ask", json=q).json()
     assert generated["answer"] in generated["script"]
-    draft = generated["draft"]
+    assert (
+        generated["scene"] == "inertia" and "trolley" in generated["draft"]["question"]
+    )
+    draft = generated["quizzes"][1]
     assert draft["ABC"[draft["correct"]]].casefold() == "inertia"
     assert t.delete(url).is_success
     assert s.get(url + "/pages/2").status_code == 404

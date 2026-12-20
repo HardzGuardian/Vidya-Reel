@@ -1,6 +1,5 @@
 import io
 import math
-import random
 import re
 import subprocess
 from collections import Counter
@@ -14,6 +13,7 @@ from pydantic import BaseModel, Field
 import rag
 
 from .auth import audit, database, require, teacher, user
+from .lesson import RULES, concept, evidence, matches, plan
 from .store import ROOT
 
 router = APIRouter(prefix="/api/books")
@@ -199,8 +199,21 @@ def read(bid: int, page: int, u=Depends(user), db=Depends(database)):
     return row
 
 
+_COMMON = set(
+    "क्या है कैसे में हैं का के की किस को से पर क्यों कब इसके समझाइए म्हणजे काय आहे कसे कसा का आणि त्याचे समजावून सांगा होतात तयार बनते करते करते हैं बनता करती करतात करते".split()
+)
+
+
+def keywords(text):
+    return [
+        w
+        for w in rag.words(text.replace("।", " ").replace("॥", " "))
+        if w not in _COMMON
+    ]
+
+
 def search(db, bid, question):
-    keys = set(rag.words(question))
+    keys = set(keywords(question))
     if not keys:
         return []
     v = rag.embed([question])[0]
@@ -208,11 +221,14 @@ def search(db, bid, question):
         "select id,page,body,1-(embedding <=> %s::vector) as sim from passages where book=%s",
         (str(v.tolist()), bid),
     ).fetchall()
-    counts = [Counter(rag.words(r["body"])) for r in rows]
+    counts = [Counter(keywords(r["body"])) for r in rows]
     df = Counter(w for cnt in counts for w in cnt)
     size = max(1, len(rows))
     avg = max(1, sum(sum(c.values()) for c in counts) / size)
     matched = []
+    requested = {
+        key for key, (pattern, _) in RULES.items() if matches(pattern, question)
+    }
     for row, f in zip(rows, counts, strict=False):
         length = sum(f.values()) / avg
         bm = sum(
@@ -225,8 +241,11 @@ def search(db, bid, question):
         )
         overlap = len(keys & f.keys()) / len(keys)
         sim = row["sim"]
+        precise = concept(row["body"]) in requested and len(keys) <= 2
         if (
-            sim >= 0.65
+            precise
+            or (overlap == 1 and any(len(w) >= 4 for w in keys))
+            or sim >= 0.65
             or (overlap >= 0.25 and sim >= 0.53)
             or (overlap >= 0.5 and sim >= 0.25)
         ):
@@ -235,7 +254,10 @@ def search(db, bid, question):
                     id=row["id"],
                     page=row["page"],
                     text=row["body"],
-                    score=0.64 * sim + 0.21 * overlap + 0.15 * bm / (1 + bm),
+                    score=0.15 * precise
+                    + 0.64 * sim
+                    + 0.21 * overlap
+                    + 0.15 * bm / (1 + bm),
                 )
             )
     return sorted(matched, key=lambda x: -x["score"])[:3]
@@ -248,55 +270,17 @@ class Query(BaseModel):
 @router.post("/{bid}/ask")
 def ask(bid: int, x: Query, u=Depends(user), db=Depends(database)):
     src = book(db, u, bid)
-    hits = search(db, bid, x.question)
+    hits = [
+        hit for hit in search(db, bid, x.question) if evidence(x.question, hit["text"])
+    ]
     require(
         hits, "No supporting passage found. Try a different chapter or question.", 422
     )
-    result = rag.quoted_answer(x.question, hits)
+    lines = evidence(x.question, hits[0]["text"])
+    result = rag.quoted_answer(x.question, [{**hits[0], "text": " ".join(lines)}])
+    result["sources"] = hits
+    if result["answer"] not in lines:
+        result["answer"] = lines[0]
     if u["role"] == "teacher":
-        line = result["answer"]
-        terms = sorted(
-            set(re.findall(r"[a-zA-Z\u0900-\u0963]{4,}", line)), key=len, reverse=True
-        )
-        # Prefer a term the teacher used in the prompt to an arbitrary long word.
-        question_words = {
-            w.casefold() for w in re.findall(r"[a-zA-Z\u0900-\u0963]{4,}", x.question)
-        }
-        key = next(
-            (w for w in terms if w.casefold() in question_words),
-            terms[0] if terms else "",
-        )
-        other = [
-            w
-            for w in dict.fromkeys(
-                re.findall(r"[a-zA-Z\u0900-\u0963]{4,}", hits[0]["text"])
-            )
-            if w.casefold() != key.casefold()
-        ]
-        choices = [key, *(other + ["", ""])[:2]]
-        random.SystemRandom().shuffle(choices)
-        intro, outro = {
-            "English": ("Quick question!", "Ready? Try the quiz."),
-            "Marathi": ("एक छोटासा प्रश्न!", "आता प्रश्न सोडवून पाहा."),
-            "Hindi": ("एक छोटा सा सवाल!", "अब सवाल का जवाब दीजिए।"),
-        }[src["language"]]
-        hook = (
-            f"{intro} {x.question.strip()} " if x.question.strip().endswith("?") else ""
-        )
-        script = f"{hook}{line} {outro}"
-        result["script"] = script if len(script) <= 500 else line[:500]
-        result["draft"] = dict(
-            title=x.question[:90],
-            subject=src["subject"],
-            language=src["language"],
-            class_id=src["class_id"],
-            source=f"{src['title']} · {src['edition']} · p. {hits[0]['page']}",
-            passage=hits[0]["id"],
-            explanation=line[:600],
-            question=line.replace(key, "____", 1) if key and len(line) <= 215 else "",
-            A=choices[0],
-            B=choices[1],
-            C=choices[2],
-            correct=choices.index(key),
-        )
+        return plan(src, x.question.strip(), result)
     return result

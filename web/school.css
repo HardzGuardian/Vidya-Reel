@@ -594,3 +594,21 @@ button:focus-visible {
     gap: 10px;
   }
 }
+.studioPreview {
+  border-top: 1px solid #dce6dd;
+  padding-top: 18px;
+}
+.studioPreview > div:not(.row) {
+  border-left: 3px solid #89af7a;
+  padding-left: 13px;
+}
+.studioPreview small {
+  line-height: 1.5;
+}
+.studioPreview > div:nth-child(4) {
+  border-color: #337463;
+}
+.studioPreview p {
+  color: #194332;
+  line-height: 1.55;
+}
