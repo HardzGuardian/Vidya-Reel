@@ -117,9 +117,17 @@ try {
   await click(s, "Refresh");
   await s.locator("video").waitFor();
   await s.waitForFunction(
-    () => document.querySelector("video")?.readyState >= 1,
+    () => document.querySelector("video")?.readyState >= 2,
   );
   await s.screenshot({ path: ".vr/student.png" });
+  await click(s, "+ Follow");
+  await click(s, "Following");
+  await click(s, "Quick quiz");
+  await click(s, "B. Heat");
+  await see(s, "Review the answer");
+  await click(s, "Review (1)");
+  await click(s, "Quick quiz");
+  await click(s, "Replay");
   await click(s, "Quick quiz");
   await click(s, "A. Inertia");
   await see(s, "Correct!");
@@ -127,7 +135,7 @@ try {
   await stop();
   await start();
   await t.reload();
-  await see(t, "1 attempts · 1 correct");
+  await see(t, "2 attempts · 1 correct");
   await s.reload();
   await s.locator("video").waitFor();
   await t.locator(".lessonEntry").click();

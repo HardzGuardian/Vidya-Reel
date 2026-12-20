@@ -301,38 +301,45 @@ export function Library({ c }: { c: Context }) {
   if (!r)
     return (
       <div className="panel table">
-        {c.reels.map((x) => (
-          <button
-            key={x.id}
-            className="between lessonEntry full"
-            onClick={() => {
-              select(x.id);
-              tick(false);
-            }}
-          >
-            <div className="row">
-              <div className="tile tone0">
-                <Play size={18} />
-              </div>
-              <div>
-                <h3>{x.title}</h3>
-                <p>
-                  {x.class_name} · {x.teacher_name}
-                </p>
-                <small>
-                  {x.attempts} attempts · {x.successes} correct
-                </small>
-              </div>
-            </div>
-            <span
-              className={
-                "tag " + (x.state === "published" ? "Biology" : "orange")
-              }
+        {[...c.reels]
+          .sort((a, b) => (b.reports?.length || 0) - (a.reports?.length || 0))
+          .map((x) => (
+            <button
+              key={x.id}
+              className="between lessonEntry full"
+              onClick={() => {
+                select(x.id);
+                tick(false);
+              }}
             >
-              {x.state}
-            </span>
-          </button>
-        ))}
+              <div className="row">
+                <div className="tile tone0">
+                  <Play size={18} />
+                </div>
+                <div>
+                  <h3>{x.title}</h3>
+                  {!!x.reports?.length && (
+                    <strong className="reportBadge">
+                      Needs review · {x.reports.length}
+                    </strong>
+                  )}
+                  <p>
+                    {x.class_name} · {x.teacher_name}
+                  </p>
+                  <small>
+                    {x.attempts} attempts · {x.successes} correct
+                  </small>
+                </div>
+              </div>
+              <span
+                className={
+                  "tag " + (x.state === "published" ? "Biology" : "orange")
+                }
+              >
+                {x.state}
+              </span>
+            </button>
+          ))}
       </div>
     );
   const action = admin
@@ -358,6 +365,34 @@ export function Library({ c }: { c: Context }) {
           {r.citation && <p>{r.citation}</p>}
         </div>
         <div className="panel pad stack">
+          {!!r.reports?.length && (
+            <div className="stack">
+              <h3>Student reports</h3>
+              <p>
+                {[...new Set(r.reports)]
+                  .map(
+                    (reason) =>
+                      reason +
+                      " (" +
+                      r.reports!.filter((v) => v === reason).length +
+                      ")",
+                  )
+                  .join(" · ")}
+              </p>
+              <button
+                className="btn"
+                disabled={c.busy}
+                onClick={() =>
+                  c.run(
+                    () => api("reels/" + r.id + "/reports", {}, "PUT"),
+                    "Marked as reviewed",
+                  )
+                }
+              >
+                Resolve without blocking
+              </button>
+            </div>
+          )}
           <h3>{r.question}</h3>
           {r.choices.map((s, i) => (
             <div className={"answer " + (i === r.correct ? "yes" : "")} key={i}>
@@ -418,10 +453,25 @@ export function Library({ c }: { c: Context }) {
   );
 }
 export function Feed({ c, saved }: { c: Context; saved: boolean }) {
-  const list = c.reels.filter((r) => !saved || r.saved);
-  const [id, set] = useState<number>();
+  const all = c.reels.filter((r) => !saved || r.saved);
+  const [id, set] = useState<number>(),
+    [mode, filter] = useState("All"),
+    [review, queue] = useState<number[]>([]),
+    [query, search] = useState(""),
+    [page, browse] = useState(0);
+  const missed = all.filter((x) => x.latest === false);
+  const list = all.filter(
+    (x) =>
+      (mode === "All" ||
+        (mode === "Review" ? review.includes(x.id) : x.following)) &&
+      [x.title, x.class_name, x.subject, x.language, x.teacher_name, x.source]
+        .join(" ")
+        .toLowerCase()
+        .includes(query.trim().toLowerCase()),
+  );
   const r = list.find((x) => x.id === id) || list[0];
-  if (!r)
+  const current = Math.min(page, Math.max(0, Math.ceil(list.length / 8) - 1));
+  if (!all.length)
     return (
       <div className="empty panel">
         <Bookmark />
@@ -440,38 +490,135 @@ export function Feed({ c, saved }: { c: Context; saved: boolean }) {
       </div>
     );
   return (
-    <div className="playerGrid">
-      <Post
-        key={r.id}
-        r={r}
-        c={c}
-        next={
-          list.length > 1
-            ? (i) =>
-                set(list[(list.indexOf(r) + i + list.length) % list.length].id)
-            : undefined
-        }
-      />
-      <div className="stack">
-        <h2>Class library</h2>
-        {list.map((x) => (
+    <div className="stack feedWorkspace">
+      <div className="row filterFeed">
+        {["All", "Following", "Review"].map((k) => (
           <button
-            className={
-              "panel lessonEntry row " + (x.id === r.id ? "selected" : "")
-            }
-            key={x.id}
-            onClick={() => set(x.id)}
+            className="btn"
+            key={k}
+            aria-pressed={mode === k}
+            onClick={() => {
+              filter(k);
+              queue(missed.map((x) => x.id));
+              set(undefined);
+              browse(0);
+              search("");
+            }}
           >
-            <Play size={16} />
-            <div>
-              <h3>{x.title}</h3>
-              <small>
-                {x.class_name} · {x.language}
-              </small>
-            </div>
-            {x.latest === true && <CheckCircle2 size={18} />}
+            {k === "Review" ? "Review (" + missed.length + ")" : k}
           </button>
         ))}
+      </div>
+      <div className="playerGrid">
+        {r ? (
+          <Post
+            key={r.id}
+            r={r}
+            c={c}
+            next={
+              list.length > 1
+                ? (i) => {
+                    const n = (list.indexOf(r) + i + list.length) % list.length;
+                    set(list[n].id);
+                    browse(Math.floor(n / 8));
+                  }
+                : undefined
+            }
+          />
+        ) : (
+          <div className="empty panel">
+            <BookOpen />
+            <h2>
+              {query
+                ? "No matching lessons"
+                : mode === "Review"
+                  ? "No missed questions"
+                  : "Follow a teacher"}
+            </h2>
+            <p>
+              {query
+                ? "Try another title or subject."
+                : mode === "Review"
+                  ? "Questions you miss will appear here."
+                  : "Choose Follow on a class reel to see that teacher’s posts here."}
+            </p>
+            <button
+              className="btn lime"
+              onClick={() => {
+                search("");
+                filter("All");
+                browse(0);
+              }}
+            >
+              Show all
+            </button>
+          </div>
+        )}
+        <div className="stack learningProgress">
+          <h2>Class library</h2>
+          <div>
+            <small>
+              {all.filter((x) => x.latest === true).length} of {all.length}{" "}
+              quizzes correct
+            </small>
+            <progress
+              aria-label="Correct quizzes"
+              max={all.length}
+              value={all.filter((x) => x.latest === true).length}
+            />
+          </div>
+          <input
+            aria-label="Search lessons"
+            type="search"
+            value={query}
+            placeholder="Search lessons, teachers or chapters"
+            onChange={(e) => {
+              search(e.target.value);
+              browse(0);
+              set(undefined);
+            }}
+          />
+          {list.slice(current * 8, current * 8 + 8).map((x) => (
+            <button
+              className={
+                "panel lessonEntry row " + (x.id === r?.id ? "selected" : "")
+              }
+              key={x.id}
+              onClick={() => set(x.id)}
+            >
+              <Play size={16} />
+              <div>
+                <h3>{x.title}</h3>
+                <small>
+                  {x.class_name} · {x.language}
+                </small>
+              </div>
+              {x.latest === true && <CheckCircle2 size={18} />}
+              {x.latest === false && <small>Retry</small>}
+            </button>
+          ))}
+          {list.length > 8 && (
+            <div className="between">
+              <button
+                className="btn"
+                disabled={!current}
+                onClick={() => browse(current - 1)}
+              >
+                Previous page
+              </button>
+              <small>
+                {current + 1} / {Math.ceil(list.length / 8)}
+              </small>
+              <button
+                className="btn"
+                disabled={(current + 1) * 8 >= list.length}
+                onClick={() => browse(current + 1)}
+              >
+                Next page
+              </button>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );
@@ -536,6 +683,22 @@ function Post({
           <small>
             {r.teacher_name} · {r.language}
           </small>
+          <button
+            className="followTeacher"
+            disabled={c.busy}
+            aria-pressed={r.following}
+            onClick={() =>
+              c.run(() =>
+                api(
+                  "reels/" + r.id + "/following",
+                  { value: !r.following },
+                  "PUT",
+                ),
+              )
+            }
+          >
+            {r.following ? "Unfollow" : "+ Follow"}
+          </button>
         </div>
         {next && (
           <div className="row">
@@ -555,6 +718,9 @@ function Post({
       <div className="filmBox">
         <video
           ref={video}
+          autoPlay
+          muted
+          preload="auto"
           controls
           playsInline
           src={media(r.id)}
@@ -630,8 +796,40 @@ function Post({
         </div>
       </div>
       <details>
-        <summary>Lesson source</summary>
+        <summary>Source and reporting</summary>
         <p>{r.source}</p>
+        {r.reported ? (
+          <small>Sent to the school administrator.</small>
+        ) : (
+          <form
+            className="stack"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const body = fields(e.currentTarget);
+              c.run(
+                () => api("reels/" + r.id + "/reports", body),
+                "Report sent",
+              );
+            }}
+          >
+            <label>
+              Flag a concern
+              <select name="reason">
+                {[
+                  "Incorrect information",
+                  "Inappropriate content",
+                  "Playback problem",
+                  "Other concern",
+                ].map((k) => (
+                  <option key={k}>{k}</option>
+                ))}
+              </select>
+            </label>
+            <button className="btn" disabled={c.busy}>
+              Report to administrator
+            </button>
+          </form>
+        )}
       </details>
     </div>
   );

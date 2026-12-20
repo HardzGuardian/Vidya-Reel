@@ -60,6 +60,23 @@ def check_publication(admin, t, s, client, signup, login, tmp_path):
     assert signup(outsider, "outsider", "student", other["code"]).is_success
     assert outsider.get("/api/reels").json() == []
     assert outsider.get(root + "/media").status_code == 404
+    assert outsider.get("/api/practice").json() == []
+    assert outsider.put(root + "/following", json={"value": True}).status_code == 404
+    assert s.put(root + "/following", json={"value": True}).is_success
+    assert s.get("/api/reels").json()[0]["following"]
+    assert (
+        outsider.post(
+            root + "/reports", json={"reason": "Playback problem"}
+        ).status_code
+        == 404
+    )
+    for _ in range(2):
+        assert s.post(root + "/reports", json={"reason": "Playback problem"}).is_success
+    assert admin.get("/api/reels").json()[0]["reports"] == ["Playback problem"]
+    assert "reports" not in t.get("/api/reels").json()[0]
+    assert t.put(root + "/reports", json={}).status_code == 403
+    assert admin.put(root + "/reports", json={}).is_success
+    assert admin.get("/api/reels").json()[0]["reports"] == []
     assert "correct" not in s.get("/api/reels").json()[0]
     attempt = {"choice": 1, "request_id": str(uuid.uuid4())}
     assert outsider.post(root + "/attempts", json=attempt).status_code == 404

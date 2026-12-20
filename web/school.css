@@ -508,3 +508,89 @@ button:focus-visible {
   margin: 6px 0;
   overflow-wrap: anywhere;
 }
+.reportBadge {
+  display: inline-block;
+  color: #9a361e;
+  background: #ffefdf;
+  padding: 5px 10px;
+  border-radius: 12px;
+  font-size: 12px;
+}
+.followTeacher {
+  font-weight: 700;
+  font-size: 13px;
+  color: #266647;
+  margin-left: 10px;
+}
+.filterFeed {
+  gap: 5px;
+}
+.filterFeed .btn {
+  padding: 8px 15px;
+  font-size: 13px;
+  border-radius: 24px;
+}
+.filterFeed .btn[aria-pressed="true"] {
+  background: #143c31;
+  color: white;
+}
+.learningProgress progress {
+  width: 100%;
+  height: 10px;
+  accent-color: #418962;
+}
+.learningProgress .lessonEntry {
+  width: 100%;
+  text-align: left;
+}
+.learningProgress h3,
+.post h3 {
+  overflow-wrap: anywhere;
+}
+.learningProgress .lessonEntry svg {
+  flex-shrink: 0;
+}
+.post details .stack {
+  padding-top: 10px;
+}
+.post details select {
+  display: block;
+  width: 100%;
+}
+.post details p {
+  overflow-wrap: anywhere;
+}
+.school .playerGrid > div {
+  min-width: 0;
+}
+.school .post .filmBox video {
+  height: min(57dvh, 650px);
+  min-height: 290px;
+}
+@media (max-width: 780px) {
+  .school .heading:has(+ .feedWorkspace) {
+    display: none;
+  }
+  .school .feedWorkspace {
+    gap: 12px;
+  }
+  .school .filterFeed {
+    justify-content: center;
+  }
+  .school .filterFeed .btn {
+    padding: 9px 13px;
+  }
+  .school .post .filmBox video {
+    height: clamp(255px, calc(100dvh - 382px), 620px);
+  }
+  .school .post .row .icon {
+    width: 34px;
+    height: 36px;
+  }
+  .school .post .row .icon svg {
+    width: 19px;
+  }
+  .school .post {
+    gap: 10px;
+  }
+}

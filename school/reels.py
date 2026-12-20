@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from .auth import audit, database, require, student, teacher, user
+from .auth import admin, audit, database, require, student, teacher, user
 from .store import MEDIA
 
 router = APIRouter(prefix="/api/reels")
@@ -174,15 +174,18 @@ def listing(u=Depends(user), db=Depends(database)):
     fields = """r.id,r.title,r.subject,r.language,r.class_id,r.source,r.question,r.choices,r.state,c.title class_name,a.name teacher_name,r.published_at"""
     if u["role"] == "student":
         fields += """,coalesce(v.liked,false) liked,coalesce(v.saved,false) saved,
-        (select right_answer from attempts where reel=r.id and student=v.student order by created_at desc limit 1) as latest"""
-        fields = fields.replace("student=v.student", "student=%s")
+        exists(select 1 from follows where teacher=c.teacher and student=%s) as following,
+        exists(select 1 from reports where reel=r.id and student=%s and resolved_at is null) as reported,
+        (select right_answer from attempts where reel=r.id and student=%s order by created_at desc limit 1) as latest"""
         joins = " left join activity v on v.reel=r.id and v.student=%s "
-        p = (u["id"], u["id"], *p)
+        p = (u["id"], u["id"], u["id"], u["id"], *p)
     else:
         fields += """,r.correct,r.explanation,r.citation,
           (select count(distinct student) from attempts where reel=r.id) answered,
           (select count(*) from attempts where reel=r.id) attempts,
           (select count(*) from attempts where reel=r.id and right_answer) successes"""
+        if u["role"] == "admin":
+            fields += """,array(select reason from reports where reel=r.id and resolved_at is null order by created_at desc) as reports"""
         joins = ""
     return db.execute(
         "select "
@@ -293,6 +296,8 @@ def moderate(rid: int, x: Decision, u=Depends(user), db=Depends(database)):
                 rid,
             ),
         )
+    if x.action == "block":
+        resolve(rid, u, db)
     audit(db, u, "reel." + x.action, rid)
     return dict(ok=True)
 
@@ -326,3 +331,53 @@ def reaction(rid: int, x: Reaction, u=student, db=Depends(database)):
         (u["id"], rid, x.value),
     )
     return dict(ok=True)
+
+
+class Following(BaseModel):
+    value: bool
+
+
+@router.put("/{rid}/following")
+def follow(rid: int, x: Following, u=student, db=Depends(database)):
+    row = authorized(db, u, rid)
+    ids = (u["id"], row["teacher"])
+    if x.value:
+        db.execute(
+            "insert into follows(student,teacher) values(%s,%s) on conflict do nothing",
+            ids,
+        )
+    else:
+        db.execute("delete from follows where student=%s and teacher=%s", ids)
+    return {"ok": True}
+
+
+class Report(BaseModel):
+    reason: Literal[
+        "Incorrect information",
+        "Inappropriate content",
+        "Playback problem",
+        "Other concern",
+    ]
+
+
+@router.post("/{rid}/reports")
+def report(rid: int, x: Report, u=student, db=Depends(database)):
+    authorized(db, u, rid, " for share of r")
+    db.execute(
+        """insert into reports(student,reel,reason) values(%s,%s,%s)
+        on conflict(student,reel) do update set reason=excluded.reason,resolved_at=null,created_at=now()
+        where reports.resolved_at is not null""",
+        (u["id"], rid, x.reason),
+    )
+    return {"ok": True}
+
+
+@router.put("/{rid}/reports")
+def resolve(rid: int, u=admin, db=Depends(database)):
+    authorized(db, u, rid, " for update of r")
+    db.execute(
+        "update reports set resolved_at=now() where reel=%s and resolved_at is null",
+        (rid,),
+    )
+    audit(db, u, "reel.reports_resolved", rid)
+    return {"ok": True}

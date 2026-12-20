@@ -547,7 +547,10 @@ function App() {
                         " quiz attempts"
                       : page === "Play"
                         ? "Practice at your own pace. Games don’t affect your grades."
-                        : user.name + " · " + user.role}
+                        : user.role === "student" &&
+                            ["Reels", "Saved"].includes(page)
+                          ? ""
+                          : user.name + " · " + user.role}
               </p>
             </div>
             {page === "My reels" && (

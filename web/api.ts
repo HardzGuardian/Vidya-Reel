@@ -35,7 +35,10 @@ export type Reel = {
   successes?: number;
   saved?: boolean;
   liked?: boolean;
-  latest?: boolean;
+  latest?: boolean | null;
+  following?: boolean;
+  reported?: boolean;
+  reports?: string[];
 };
 export type Context = {
   user: Person;
