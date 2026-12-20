@@ -143,6 +143,53 @@ try {
   await see(t, "withdrawn");
   await s.reload();
   await see(s, "No published lessons yet");
+  await click(t, "Create reel");
+  await click(t, "Add source");
+  const book = t.locator(".bookReader");
+  await fill(book, "title", "Forces and Motion");
+  await fill(book, "edition", "Test edition");
+  await click(t, "Paste lesson text instead");
+  await t
+    .getByLabel("Extracted text")
+    .fill(
+      "Inertia is resistance to a change in motion. An object at rest stays at rest unless acted on by a net force.",
+    );
+  await click(t, "Index reviewed pages");
+  const prompt = book.locator('[name="question"]');
+  await prompt.waitFor({ timeout: 65000 });
+  assert.equal(await prompt.inputValue(), "Explain Inertia");
+  await click(t, "Find lesson material");
+  await t.getByText("Use in reel", { exact: true }).waitFor({ timeout: 90000 });
+  await click(t, "Use in reel");
+  const draft = t.locator(".editLesson");
+  assert.equal(
+    await draft.locator('[name="language"]').inputValue(),
+    "English",
+  );
+  assert.match(
+    await draft.locator('[name="source"]').inputValue(),
+    /Forces and Motion/,
+  );
+  await click(t, "Continue");
+  assert.match(
+    await t
+      .getByPlaceholder("Write one short explanation in the selected language.")
+      .inputValue(),
+    /Inertia/i,
+  );
+  assert.match(await draft.locator('[name="question"]').inputValue(), /____/);
+  await click(t, "Render narrated MP4");
+  await t
+    .getByText("Ready. Preview your clip below before continuing.")
+    .waitFor({ timeout: 55000 });
+  await click(t, "Continue");
+  await click(t, "Save draft");
+  await t
+    .getByText("Explain Inertia", { exact: true })
+    .waitFor({ timeout: 30000 });
+  console.log(
+    "PASS: reviewed text, source-derived prompt, cited script, generated quiz, English animated MP4, saved draft",
+  );
   assert.deepEqual(errors, []);
   console.log(
     "PASS: 3 browser contexts, publication, grade, restart, withdrawal",

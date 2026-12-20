@@ -23,7 +23,9 @@ def check_library(t, s):
         pages=pages,
     )
     assert s.post("/api/books", json=data).status_code == 403
-    bid = t.post("/api/books", json=data).json()["id"]
+    indexed = t.post("/api/books", json=data).json()
+    assert indexed["suggestion"].startswith("Explain ")
+    bid = indexed["id"]
     url = f"/api/books/{bid}"
     q = dict(question="What is inertia?")
     assert s.get("/api/books").json() == []
@@ -43,5 +45,9 @@ def check_library(t, s):
         t.post(url + "/ask", json=q).json()["draft"]["passage"]
         == reply["sources"][0]["id"]
     )
+    generated = t.post(url + "/ask", json=q).json()
+    assert generated["answer"] in generated["script"]
+    draft = generated["draft"]
+    assert draft["ABC"[draft["correct"]]].casefold() == "inertia"
     assert t.delete(url).is_success
     assert s.get(url + "/pages/2").status_code == 404

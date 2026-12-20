@@ -152,6 +152,20 @@ def index(x: Source, u=teacher, db=Depends(database)):
                     for (p, text), v in zip(batch, vectors, strict=False)
                 ],
             )
+    # Give the teacher a starting prompt even when the photo has no heading.
+    lines = [
+        v.strip()
+        for v in re.split(r"[\n.!?।]+", "\n".join(x.pages))
+        if len(v.strip()) >= 4
+    ]
+    topic = next((v for v in lines if 4 <= len(v) <= 58), x.title)[:58]
+    if x.language == "English":
+        topic = re.split(r"\s+(?:is|are|refers to|means)\s+", topic, flags=re.I)[0]
+    row["suggestion"] = {
+        "English": f"Explain {topic}",
+        "Hindi": f"{topic} को समझाइए",
+        "Marathi": f"{topic} समजावून सांगा",
+    }[x.language]
     return row
 
 
@@ -244,7 +258,14 @@ def ask(bid: int, x: Query, u=Depends(user), db=Depends(database)):
         terms = sorted(
             set(re.findall(r"[a-zA-Z\u0900-\u0963]{4,}", line)), key=len, reverse=True
         )
-        key = terms[0] if terms else ""
+        # Prefer a term the teacher used in the prompt to an arbitrary long word.
+        question_words = {
+            w.casefold() for w in re.findall(r"[a-zA-Z\u0900-\u0963]{4,}", x.question)
+        }
+        key = next(
+            (w for w in terms if w.casefold() in question_words),
+            terms[0] if terms else "",
+        )
         other = [
             w
             for w in dict.fromkeys(
@@ -254,6 +275,16 @@ def ask(bid: int, x: Query, u=Depends(user), db=Depends(database)):
         ]
         choices = [key, *(other + ["", ""])[:2]]
         random.SystemRandom().shuffle(choices)
+        intro, outro = {
+            "English": ("Quick question!", "Ready? Try the quiz."),
+            "Marathi": ("एक छोटासा प्रश्न!", "आता प्रश्न सोडवून पाहा."),
+            "Hindi": ("एक छोटा सा सवाल!", "अब सवाल का जवाब दीजिए।"),
+        }[src["language"]]
+        hook = (
+            f"{intro} {x.question.strip()} " if x.question.strip().endswith("?") else ""
+        )
+        script = f"{hook}{line} {outro}"
+        result["script"] = script if len(script) <= 500 else line[:500]
         result["draft"] = dict(
             title=x.question[:90],
             subject=src["subject"],

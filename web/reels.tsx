@@ -14,21 +14,33 @@ import {
 } from "lucide-react";
 import { api, fields, media, type Context, type Reel } from "./api";
 export function Studio({ c }: { c: Context }) {
-  const [answer, useAnswer] = useState<Answer>();
+  const [answer, setAnswer] = useState<Answer>();
   return (
     <div className="editor">
       <div className="panel pad stack">
         <Books
           c={c}
           draft={(data) => {
-            useAnswer(data);
+            setAnswer(data);
             document
               .querySelector(".editLesson")
               ?.scrollIntoView({ behavior: "smooth" });
           }}
         />
       </div>
-      <Lesson key={answer?.sources[0].id || "manual"} c={c} answer={answer} />
+      <Lesson
+        key={
+          answer
+            ? answer.sources[0].id +
+              ":" +
+              answer.script +
+              ":" +
+              answer.draft?.title
+            : "manual"
+        }
+        c={c}
+        answer={answer}
+      />
     </div>
   );
 }
@@ -166,7 +178,7 @@ function Lesson({ c, answer }: { c: Context; answer?: Answer }) {
         </fieldset>
         <fieldset hidden={step !== 1} className="stack">
           <Render
-            initial={answer?.answer || ""}
+            initial={answer?.script || answer?.answer || ""}
             lang={language}
             load={(f) => {
               const el = formRef.current?.elements.namedItem(

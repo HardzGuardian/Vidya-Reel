@@ -13,6 +13,7 @@ type Page = { page: number; text: string; id: number };
 export type Answer = {
   draft?: Record<string, string | number>;
   answer: string;
+  script?: string;
   sources: Page[];
 };
 export function Books({
@@ -26,6 +27,7 @@ export function Books({
     [selected, pick] = useState<number>(),
     [pages, set] = useState<string[]>([]),
     [idx, change] = useState(0),
+    [topic, suggest] = useState(""),
     [lang, language] = useState("English"),
     [adding, add] = useState(false),
     [busy, working] = useState(""),
@@ -76,13 +78,15 @@ export function Books({
             e.preventDefault();
             const data = fields(e.currentTarget);
             perform("Indexing pages…", async () => {
-              const r = await api<{ id: number }>("books", {
+              const r = await api<{ id: number; suggestion: string }>("books", {
                 ...data,
                 language: lang,
                 pages,
               });
               await refresh();
               pick(r.id);
+              suggest(draft ? r.suggestion : "");
+              expand("");
               show(undefined);
               set([]);
               add(false);
@@ -159,6 +163,19 @@ export function Books({
             Use approved material only. Up to 50 pages or 15 MB. Your indexed
             pages start private.
           </small>
+          {!pages.length && (
+            <button
+              type="button"
+              disabled={!!busy}
+              className="btn"
+              onClick={() => {
+                set([""]);
+                change(0);
+              }}
+            >
+              Paste lesson text instead
+            </button>
+          )}
           {pages.length > 0 && (
             <>
               <label>
@@ -179,7 +196,10 @@ export function Books({
                   set(pages.map((s, i) => (i === idx ? e.target.value : s)))
                 }
               />
-              <button className="btn lime" disabled={!!busy}>
+              <button
+                className="btn lime"
+                disabled={!!busy || pages.join("").trim().length < 12}
+              >
                 Index reviewed pages
               </button>
             </>
@@ -194,6 +214,7 @@ export function Books({
               disabled={!!busy}
               onChange={(e) => {
                 pick(+e.target.value);
+                suggest("");
                 show(undefined);
                 expand("");
               }}
@@ -239,6 +260,8 @@ export function Books({
                     perform("Removing…", async () => {
                       await api("books/" + current.id, {}, "DELETE");
                       show(undefined);
+                      suggest("");
+                      expand("");
                       await refresh();
                     });
                 }}
@@ -263,6 +286,13 @@ export function Books({
               {draft ? "Lesson topic or question" : "Ask about this chapter"}
               <textarea
                 name="question"
+                value={topic}
+                disabled={!!busy}
+                onChange={(e) => {
+                  suggest(e.target.value);
+                  show(undefined);
+                  expand("");
+                }}
                 minLength={2}
                 maxLength={320}
                 required
