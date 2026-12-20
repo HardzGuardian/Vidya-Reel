@@ -15,3 +15,4 @@ previews/
 *.pyc
 .vr/
 !.env.example
+render-*.mp4

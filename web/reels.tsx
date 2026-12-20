@@ -1,3 +1,4 @@
+import { Render } from "./render";
 import { Books, type Answer } from "./books";
 import { useState, useRef, useEffect, type FormEvent } from "react";
 import {
@@ -43,6 +44,9 @@ function Lesson({ c, answer }: { c: Context; answer?: Answer }) {
       }
     }
   }, [answer]);
+  const [language, setLanguage] = useState(
+    String(answer?.draft?.language || "Marathi"),
+  );
   const [url, show] = useState(""),
     [step, to] = useState(0);
   useEffect(
@@ -138,7 +142,10 @@ function Lesson({ c, answer }: { c: Context; answer?: Answer }) {
             </label>
             <label>
               Language
-              <select name="language">
+              <select
+                name="language"
+                onChange={(e) => setLanguage(e.target.value)}
+              >
                 <option>Marathi</option>
                 <option>Hindi</option>
                 <option>English</option>
@@ -158,9 +165,23 @@ function Lesson({ c, answer }: { c: Context; answer?: Answer }) {
           </label>
         </fieldset>
         <fieldset hidden={step !== 1} className="stack">
+          <Render
+            initial={answer?.answer || ""}
+            lang={language}
+            load={(f) => {
+              const el = formRef.current?.elements.namedItem(
+                "file",
+              ) as HTMLInputElement;
+              if (!el) return;
+              const d = new DataTransfer();
+              d.items.add(f);
+              el.files = d.files;
+              show(URL.createObjectURL(f));
+            }}
+          />
           <label className="upload">
             <Upload />
-            Choose an MP4
+            Or import an MP4
             <input
               required
               name="file"

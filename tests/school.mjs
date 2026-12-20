@@ -1,7 +1,7 @@
 import { chromium } from "playwright";
 import { randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { spawn, execFileSync } from "node:child_process";
+import { spawn } from "node:child_process";
 import assert from "node:assert/strict";
 import { setTimeout as wait } from "node:timers/promises";
 const db = "browser_" + randomBytes(5).toString("hex"),
@@ -90,29 +90,15 @@ try {
   await fill(t, "title", "Why do we move forward?");
   await fill(t, "source", "Science 1, page 12");
   await click(t, "Continue");
-  const clip = dir + "/sample.mp4";
-  execFileSync(
-    "ffmpeg",
-    [
-      "-loglevel",
-      "error",
-      "-loop",
-      "1",
-      "-i",
-      "art/portrait1.webp",
-      "-vf",
-      "scale=360:640",
-      "-pix_fmt",
-      "yuv420p",
-      "-t",
-      "3",
-      "-c:v",
-      "libx264",
-      clip,
-    ],
-    { windowsHide: true },
-  );
-  await t.locator('input[type="file"]').setInputFiles(clip);
+  await t
+    .getByPlaceholder("Write one short explanation in the selected language.")
+    .fill("बस थांबली तरी शरीराचा वरचा भाग पुढे सरकतो.");
+  await click(t, "Motion");
+  await click(t, "Render narrated MP4");
+  await t
+    .getByText("Ready. Preview your clip below before continuing.")
+    .waitFor({ timeout: 45000 });
+  await t.locator("video").waitFor();
   await click(t, "Continue");
   for (const [k, v] of Object.entries({
     question: "What resists a change in motion?",

@@ -485,3 +485,26 @@ button:focus-visible {
     min-width: 0;
   }
 }
+.illustrations {
+  display: flex;
+  gap: 5px;
+}
+.illustrations button {
+  width: 14%;
+  border: 3px solid transparent;
+  border-radius: 10px;
+  overflow: hidden;
+}
+.illustrations img {
+  width: 100%;
+  aspect-ratio: 2/3;
+  object-fit: cover;
+}
+.illustrations button[aria-pressed="true"] {
+  border-color: #48ae63;
+}
+.editor .btn.full {
+  white-space: normal;
+  margin: 6px 0;
+  overflow-wrap: anywhere;
+}

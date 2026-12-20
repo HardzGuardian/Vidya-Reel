@@ -1,4 +1,5 @@
 import os
+import threading
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
@@ -7,7 +8,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from . import auth, books, reels
+from . import auth, books, jobs, reels
 from .store import ROOT, migrate
 
 
@@ -15,7 +16,13 @@ from .store import ROOT, migrate
 async def startup(app):
     migrate()
     auth.provision()
-    yield
+    stop = threading.Event()
+    threading.Thread(target=jobs.worker, args=(stop,), daemon=True).start()
+    try:
+        yield
+    finally:
+        stop.set()
+        jobs.wake.set()
 
 
 app = FastAPI(lifespan=startup, docs_url=None, redoc_url=None, openapi_url=None)
@@ -72,3 +79,4 @@ app.include_router(reels.router)
 
 
 app.include_router(books.router)
+app.include_router(jobs.router)
