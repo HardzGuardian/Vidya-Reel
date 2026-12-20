@@ -8,13 +8,14 @@ from typing import Literal
 import pymupdf
 from fastapi import APIRouter, Depends, Form, HTTPException, UploadFile
 from PIL import Image, ImageOps
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ValidationError
 
 import rag
 
 from .auth import audit, database, require, teacher, user
 from .lesson import RULES, concept, evidence, matches, plan
 from .store import ROOT
+from .story import Plan, arrange
 
 router = APIRouter(prefix="/api/books")
 
@@ -282,5 +283,17 @@ def ask(bid: int, x: Query, u=Depends(user), db=Depends(database)):
     if result["answer"] not in lines:
         result["answer"] = lines[0]
     if u["role"] == "teacher":
-        return plan(src, x.question.strip(), result)
+        result = plan(src, x.question.strip(), result)
+        if result["script"]:
+            try:
+                result["storyboard"] = arrange(
+                    Plan(
+                        subject=src["subject"],
+                        title=result["draft"]["title"],
+                        script=result["script"],
+                    )
+                ).model_dump()
+            except ValidationError:
+                # Keep the citation and quiz available for excerpts needing manual editing.
+                pass
     return result

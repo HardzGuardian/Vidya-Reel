@@ -1,3 +1,4 @@
+import type { Board } from "./storyboard";
 import { useEffect, useState } from "react";
 import { FileUp, Sparkles, BookOpen } from "lucide-react";
 import { api, fields, type Context } from "./api";
@@ -11,6 +12,7 @@ type Book = {
 };
 type Page = { page: number; text: string; id: number };
 export type Answer = {
+  storyboard?: Board;
   draft?: Record<string, string | number>;
   answer: string;
   script?: string;
@@ -343,20 +345,23 @@ export function Books({
                       Check them against your chapter.
                     </small>
                   )}
-                  {answer.script?.split("\n").map((text, i) => (
-                    <div key={i}>
-                      <small>
-                        {
-                          [
-                            "Opening question",
-                            "From your page",
-                            answer.scene === "none" ? "Reflect" : "Example",
-                          ][i]
-                        }
-                      </small>
-                      <p>{text}</p>
-                    </div>
-                  ))}
+                  {answer.script &&
+                    answer.script.split("\n").map((text, i) => (
+                      <div key={i}>
+                        <small>
+                          {text === answer.answer
+                            ? "From your page"
+                            : i === 0
+                              ? "Opening question"
+                              : answer.scene !== "none"
+                                ? "Example"
+                                : answer.sources[0].text.includes(text)
+                                  ? "Example from your page"
+                                  : "Reflect"}
+                        </small>
+                        <p>{text}</p>
+                      </div>
+                    ))}
                   {!answer.script && (
                     <p>Shorten the passage in the narration editor.</p>
                   )}

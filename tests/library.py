@@ -50,6 +50,22 @@ def check_library(t, s):
     assert (
         generated["scene"] == "inertia" and "trolley" in generated["draft"]["question"]
     )
+    board = generated["storyboard"]
+    assert "storyboard" not in reply
+    assert board["subject"] == "Physics"
+    assert board["scenes"][1]["visual"] == "inertia"
+    assert board["scenes"][1]["presenter"] == "robot"
+    url_preview = "/api/renders/preview?position=1"
+    assert s.post(url_preview, json=board).status_code == 403
+    assert s.get("/api/renders/characters/robot").status_code == 403
+    assert t.post(url_preview, json=board).content.startswith(b"\x89PNG")
+    assert t.post("/api/renders/preview?position=20", json=board).status_code == 422
+    payload = dict(
+        storyboard=board, language="English", artwork=7, script="An unrelated script"
+    )
+    assert t.post("/api/renders", json=payload).status_code == 422
+    payload.update(script=generated["script"], artwork=0)
+    assert t.post("/api/renders", json=payload).status_code == 422
     draft = generated["quizzes"][1]
     assert draft["ABC"[draft["correct"]]].casefold() == "inertia"
     assert t.delete(url).is_success

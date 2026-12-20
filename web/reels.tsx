@@ -61,12 +61,13 @@ function Lesson({ c, answer }: { c: Context; answer?: Answer }) {
   const [language, setLanguage] = useState(
     String(answer?.draft?.language || "Marathi"),
   );
+  const [meta, readMeta] = useState({ subject: "", title: "" });
   const [rendering, renderWait] = useState(false);
   function clearClip() {
     const input = formRef.current?.elements.namedItem(
       "file",
     ) as HTMLInputElement | null;
-    if (input?.files?.[0]?.name === "illustrated-science.mp4") {
+    if (input?.files?.[0]?.name === "vidyareel-lesson.mp4") {
       input.value = "";
       show("");
     }
@@ -224,7 +225,10 @@ function Lesson({ c, answer }: { c: Context; answer?: Answer }) {
           <Render
             initial={answer?.script || answer?.answer || ""}
             lang={language}
-            suggested={answer?.scene || "none"}
+            planned={answer?.storyboard}
+            subject={meta.subject}
+            title={meta.title}
+            active={step === 1}
             invalidate={clearClip}
             renderWait={renderWait}
             load={(f) => {
@@ -316,8 +320,21 @@ function Lesson({ c, answer }: { c: Context; answer?: Answer }) {
                   [...section.querySelectorAll("input,select,textarea")].every(
                     (x) => (x as HTMLInputElement).reportValidity(),
                   )
-                )
+                ) {
+                  if (step === 0) {
+                    const form = e.currentTarget.form!;
+                    const value = (name: string) =>
+                      (
+                        form.elements.namedItem(name) as HTMLInputElement
+                      ).value.trim();
+                    const subject = value("subject"),
+                      title = value("title");
+                    if (subject !== meta.subject || title !== meta.title)
+                      clearClip();
+                    readMeta({ subject, title });
+                  }
                   to(step + 1);
+                }
               }}
             >
               Continue

@@ -140,12 +140,40 @@ def plan(src, question, result):
             "Hindi": ("इसका क्या अर्थ है?", "क्या आप इसे अपने शब्दों में समझा सकते हैं?"),
         }[lang]
         hook = question if question.endswith("?") and len(question) <= 95 else intro
-        parts = [hook, line, end]
+        # Use the supplied topic in place of a generic opening when it is short.
+        topic = re.sub(
+            r"^Explain\s+|\s+को समझाइए$|\s+समजावून सांगा$", "", question, flags=re.I
+        ).strip(" .।")
+        if hook == intro and 1 < len(topic) <= 52 and not re.search(r"[?!\n]", topic):
+            hook = {
+                "English": f"What do you know about {topic}?",
+                "Hindi": f"{topic} के बारे में आप क्या जानते हैं?",
+                "Marathi": f"{topic} बद्दल तुम्हाला काय माहीत आहे?",
+            }[lang]
+        parts = [hook, line]
+        # A concrete example must come directly after the explanation on the same page.
+        sentences = re.split(r"(?<=[.!?।])\s+", hit["text"].strip())
+        if line in sentences:
+            following = sentences[sentences.index(line) + 1 :][:1]
+            if (
+                following
+                and useful(following[0])
+                and len(following[0]) <= 200
+                and re.match(
+                    r"for (?:example|instance)\b|उदाहरण|उदाहरणार्थ|मिसाल",
+                    following[0],
+                    re.I,
+                )
+            ):
+                parts.append(following[0])
+        parts.append(end)
     if recall:
         quizzes.append(recall)
     script = "\n".join(parts)
     result["script"] = (
-        script if len(script) <= 500 else (line if len(line) <= 500 else "")
+        script
+        if len(script) <= 750 and all(len(p) <= 500 for p in parts)
+        else (line if len(line) <= 500 else "")
     )
     result["scene"] = scene or "none"
     result["quizzes"] = quizzes

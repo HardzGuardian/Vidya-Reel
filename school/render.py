@@ -7,12 +7,32 @@ import tempfile
 import wave
 from pathlib import Path
 
-from .speech import captions, synthesize
+from .speech import captions, phrases, synthesize
 from .store import ROOT
+from .story import Board
 
 
-def narrate(text, language, art, dest, voice="classic", pace=100, scene="none"):
-    audio, rate, timeline = synthesize(text, language, voice, pace)
+def narrate(
+    text, language, art, dest, voice="classic", pace=100, scene="none", storyboard=None
+):
+    board = Board.model_validate(storyboard) if storyboard else None
+    actors = []
+    offsets = []
+    questions = set()
+    if board:
+        if art != 7:
+            raise ValueError("Incompatible presenter")
+        text = board.script
+        for shot in board.scenes:
+            offsets.append(len(actors))
+            actors.extend(shot.presenter for _ in phrases(shot.narration))
+            if shot.visual == "question":
+                questions.add(len(actors) - 1)
+    audio, rate, timeline = synthesize(
+        text, language, voice, pace, actors=actors, questions=questions
+    )
+    if actors and len(timeline) != len(actors):
+        raise ValueError("Missing narration")
     with tempfile.TemporaryDirectory() as folder:
         tmp = Path(folder)
         with wave.open(str(tmp / "audio.wav"), "wb") as wav:
@@ -81,7 +101,14 @@ def narrate(text, language, art, dest, voice="classic", pace=100, scene="none"):
                     if len(timeline) > 1
                     else min(0.85, timeline[0][2] * 0.25)
                 )
-                for data in frames(audio, rate, scene, start):
+                if board:
+                    from .sequence import frames as sequence
+
+                    starts = [0.0] + [timeline[i][1] - 0.08 for i in offsets[1:]]
+                    stream = sequence(audio, rate, board, starts)
+                else:
+                    stream = frames(audio, rate, scene, start)
+                for data in stream:
                     encoder.stdin.write(data)
                 encoder.stdin.close()
                 if encoder.wait(timeout=15):

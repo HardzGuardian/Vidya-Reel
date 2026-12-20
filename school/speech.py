@@ -79,7 +79,7 @@ def phonemes(lib, text, language):
     return re.sub(r"\s+([,;:.!?])", r"\1", ipa).strip()
 
 
-def synthesize(text, language, voice, pace):
+def synthesize(text, language, voice, pace, *, actors=None, questions=None):
     lib, rate = engine(language)
     neural = voice == "neural"
     if neural:
@@ -125,7 +125,7 @@ def synthesize(text, language, voice, pace):
         lib.espeak_SetSynthCallback(receive)
     timeline = []
     audio = bytearray(b"\0\0" * int(0.12 * rate))
-    for line in phrases(text):
+    for position, line in enumerate(phrases(text)):
         if neural:
             phones = phonemes(lib, line, language)
             ids = [vocab[p] for p in phones if p in vocab]
@@ -156,12 +156,25 @@ def synthesize(text, language, voice, pace):
             pcm = np.frombuffer(bytes(buf), dtype="<i2")
         audible = np.flatnonzero(np.abs(pcm.astype(np.int32)) > 75)
         if not len(audible):
+            if actors:
+                raise ValueError("Unable to narrate this scene")
             continue
         pcm = pcm[max(0, audible[0] - rate // 25) : audible[-1] + rate // 12]
+        if actors:
+            # Small pitch and tempo differences while retaining the chosen language model.
+            factor = {"cat": 1.04, "owl": 0.96, "elephant": 0.90, "robot": 1.08}[
+                actors[position]
+            ]
+            pcm = np.interp(
+                np.arange(0, len(pcm), factor), np.arange(len(pcm)), pcm
+            ).astype("<i2")
         start = len(audio) // 2
         audio.extend(pcm.tobytes())
         timeline.append((line, start / rate, len(audio) / (2 * rate)))
-        audio.extend(b"\0\0" * int(rate * (0.42 if line.endswith("?") else 0.25)))
+        gap = 0.42 if line.endswith("?") else 0.25
+        if questions and position in questions:
+            gap = 1.6
+        audio.extend(b"\0\0" * int(rate * gap))
     if not timeline:
         raise ValueError("No spoken words")
     # A common gain preserves emphasis between phrases and leaves headroom for AAC.

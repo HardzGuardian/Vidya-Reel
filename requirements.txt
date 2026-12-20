@@ -15,3 +15,5 @@ ruff==0.17.8
 pytest==9.2.0
 httpx==0.28.1
 espeakng-loader==0.2.4
+uharfbuzz==0.56.4
+freetype-py==2.5.1

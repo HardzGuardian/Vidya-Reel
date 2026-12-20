@@ -1,3 +1,12 @@
+import {
+  Storyboard,
+  blank,
+  problem,
+  cast,
+  visuals,
+  type Board,
+  type Scene,
+} from "./storyboard";
 import { Provider } from "./provider";
 import { useState, useEffect } from "react";
 import { api } from "./api";
@@ -8,6 +17,7 @@ type Job = {
   script: string;
   artwork: number;
   scene: string;
+  storyboard?: Board;
   voice: string;
   pace: number;
 };
@@ -16,22 +26,30 @@ const portraits = Object.values(
 ) as string[];
 export function Render({
   initial,
-  suggested,
+  planned,
+  subject,
+  title,
+  active,
   invalidate,
   renderWait,
   lang,
   load,
 }: {
   initial: string;
-  suggested: string;
+  planned?: Board;
+  subject: string;
+  title: string;
+  active: boolean;
   invalidate: () => void;
   renderWait: (busy: boolean) => void;
   lang: string;
   load: (file: File) => void;
 }) {
-  const [text, edit] = useState(initial.slice(0, 500)),
+  const [scenes, edit] = useState<Scene[]>(
+      () => planned?.scenes || [blank(initial.slice(0, 750))],
+    ),
+    [index, select] = useState(0),
     [art, pick] = useState(7),
-    [scene, select] = useState(suggested),
     [neural, voices] = useState<string[]>([]),
     [mode, choose] = useState("auto"),
     [pace, speed] = useState(100),
@@ -46,28 +64,78 @@ export function Render({
       .then(list)
       .catch(() => set("Could not load recent clips."));
   }, []);
+  const text = scenes.map((row) => row.narration.trim()).join("\n");
+  const board = { subject, scenes };
+  const invalid = scenes.findIndex((row) => problem(row));
+  const issue =
+    text && (text.trim().length < 6 || !/\p{L}/u.test(text))
+      ? "Enter at least six characters including spoken words."
+      : art !== 7
+        ? text.length > 500
+          ? "Still illustrations support up to 500 characters."
+          : ""
+        : text.length > 750
+          ? "Shorten your narration to 750 characters."
+          : invalid < 0
+            ? ""
+            : "Scene " + (invalid + 1) + " · " + problem(scenes[invalid]);
   const voice =
     mode !== "classic" && neural.includes(lang) ? "neural" : "classic";
   const seconds = Math.max(
     1,
-    Math.round((text.trim().split(/\s+/).length * 40) / pace),
+    Math.round(
+      (text.trim().split(/\s+/).length * 40) / pace +
+        (art === 7
+          ? scenes.filter((row) => row.visual === "question").length * 1.6
+          : 0),
+    ),
   );
-  const diagrams: Record<string, string> = {
-    none: "Presenter only",
-    inertia: "Inertia · braking trolley",
-    evaporation: "Evaporation · water particles",
-    circuit: "Electricity · switch and bulb",
-    plant: "Photosynthesis · leaf and sunlight",
-  };
   const prompt =
     "Create a " +
     Math.max(4, Math.min(15, seconds)) +
-    "-second portrait 9:16 educational reel featuring an original ginger cat with round glasses. Begin with a close-up, then show " +
-    (scene === "none" ? "a classroom example" : diagrams[scene]) +
-    ". Keep the same presenter. Accurate physics. Use a clear " +
+    "-second 9:16 educational video about " +
+    subject +
+    ". Original cartoon teachers. Clear " +
     lang +
-    " voice. Speak exactly this dialogue: " +
-    text;
+    " dialogue, in order. " +
+    scenes
+      .map(
+        (s, i) =>
+          i +
+          1 +
+          ". " +
+          cast[s.presenter][1] +
+          ", " +
+          visuals[s.visual] +
+          (s.label ? " (" + s.label + ")" : "") +
+          '. Say "' +
+          s.narration.trim() +
+          '"',
+      )
+      .join(" ");
+  function change(rows: Scene[], i: number) {
+    reset();
+    edit(rows);
+    select(i);
+  }
+  async function arrange() {
+    wait(true);
+    renderWait(true);
+    try {
+      const result = await api<Board>("renders/plan", {
+        subject,
+        title,
+        script: text,
+        presenter: scenes[0].presenter,
+      });
+      change(result.scenes, 0);
+    } catch (e) {
+      set((e as Error).message);
+    } finally {
+      wait(false);
+      renderWait(false);
+    }
+  }
   function reset() {
     invalidate();
     set("");
@@ -76,7 +144,7 @@ export function Render({
     const r = await fetch("/api/renders/" + id + "/video");
     if (!r.ok) throw Error("Clip is unavailable.");
     load(
-      new File([await r.blob()], "illustrated-science.mp4", {
+      new File([await r.blob()], "vidyareel-lesson.mp4", {
         type: "video/mp4",
       }),
     );
@@ -90,7 +158,7 @@ export function Render({
       let job = await api<Job>("renders", {
         script: text,
         artwork: art,
-        scene: art === 7 ? scene : "none",
+        storyboard: art === 7 ? board : undefined,
         voice,
         pace,
         language: lang,
@@ -126,43 +194,45 @@ export function Render({
   }
   return (
     <div className="stack">
-      <h3>Choose your presenter</h3>
-      <button
-        type="button"
-        className={"btn " + (art === 7 ? "lime" : "")}
-        aria-pressed={art === 7}
-        disabled={busy}
-        onClick={() => {
-          if (art !== 7) reset();
-          pick(7);
-        }}
-      >
-        Animated cat teacher
-      </button>
-      <small>
-        {art === 7
-          ? "The cat moves and speaks with your narration."
-          : "A still illustration with narration and captions."}
-      </small>
-      {art === 7 && (
-        <label>
-          Animated demonstration
-          <select
-            value={scene}
+      {active && art === 7 && (
+        <Storyboard
+          board={board}
+          index={index}
+          select={select}
+          change={change}
+          arrange={arrange}
+          busy={busy}
+          lang={lang}
+        />
+      )}
+      {art !== 7 && (
+        <>
+          <button
+            type="button"
+            className="btn"
             disabled={busy}
-            onChange={(e) => {
+            onClick={() => {
               reset();
-              select(e.target.value);
+              pick(7);
             }}
           >
-            {Object.entries(diagrams).map(([k, v]) => (
-              <option value={k} key={k}>
-                {v}
-              </option>
-            ))}
-          </select>
-        </label>
+            Return to animated scenes
+          </button>
+          <label>
+            Narration · {lang}
+            <textarea rows={5} value={text} readOnly />
+          </label>
+          <small>
+            Edit the narration in your storyboard. This illustration replaces
+            all scene visuals for this render.
+          </small>
+        </>
       )}
+      <small>
+        {text.length}/{art === 7 ? 750 : 500} characters{" "}
+        {text && " · About " + seconds + " seconds"}
+      </small>
+      {issue && text && <small role="status">{issue}</small>}
       <div className="fields">
         <label>
           Voice
@@ -196,25 +266,6 @@ export function Render({
           </select>
         </label>
       </div>
-      <label>
-        Narration · {lang}
-        <textarea
-          rows={6}
-          disabled={busy}
-          maxLength={500}
-          value={text}
-          placeholder="Write one short explanation in the selected language."
-          onChange={(e) => {
-            reset();
-            edit(e.target.value);
-          }}
-        />
-      </label>
-      <small>
-        {text.length}/500 characters{" "}
-        {text.trim() && " · About " + seconds + " seconds"}
-        {seconds > 30 ? " · Consider splitting this into two reels." : ""}
-      </small>
       <details>
         <summary>Use a still illustration</summary>
         <div className="illustrations">
@@ -248,7 +299,7 @@ export function Render({
       <button
         type="button"
         className="btn dark"
-        disabled={busy || text.trim().length < 6}
+        disabled={busy || !!issue || text.trim().length < 6}
         onClick={start}
       >
         Render narrated MP4
@@ -263,16 +314,25 @@ export function Render({
               key={j.id}
               type="button"
               className="btn full"
-              disabled={busy || j.language !== lang}
+              disabled={
+                busy ||
+                j.language !== lang ||
+                (!!j.storyboard && j.storyboard.subject !== subject)
+              }
               onClick={async () => {
                 wait(true);
                 renderWait(true);
                 try {
                   await useVideo(j.id);
-                  edit(j.script);
+                  edit(
+                    j.storyboard?.scenes || [
+                      blank(j.script, j.scene === "none" ? "host" : j.scene),
+                    ],
+                  );
+                  select(0);
                   pick(j.artwork);
                   speed(j.pace);
-                  select(j.scene);
+
                   choose(j.voice);
                 } catch (e) {
                   set((e as Error).message);
@@ -282,12 +342,21 @@ export function Render({
                 }
               }}
             >
-              {j.language} · {j.artwork === 7 ? "Cat" : "Scene"} ·{" "}
-              {j.script.slice(0, 23)}…
+              {j.language} ·{" "}
+              {j.storyboard
+                ? j.storyboard.subject +
+                  " · " +
+                  j.storyboard.scenes.length +
+                  " scenes"
+                : j.artwork === 7
+                  ? "Cat"
+                  : "Still"}{" "}
+              · {j.script.slice(0, 23)}…
             </button>
           ))}
         <small>
-          Choose a matching language on the Lesson step to reuse a clip.
+          Choose a matching subject and language on the Lesson step to reuse a
+          clip.
         </small>
       </details>
       <details>

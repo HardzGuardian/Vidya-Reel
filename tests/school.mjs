@@ -97,7 +97,32 @@ try {
   await click(t, "Continue");
   await t
     .getByPlaceholder("Write one short explanation in the selected language.")
-    .fill("बस थांबली तरी शरीराचा वरचा भाग पुढे सरकतो.");
+    .fill("बस अचानक थांबली तर काय होते? बस थांबली तरी शरीराचा वरचा भाग पुढे सरकतो.");
+  await click(t, "Auto-arrange");
+  await click(t, "Scene 2");
+  await click(t, "Animated robot teacher");
+  await click(t, "Duplicate scene");
+  await t.getByLabel("Visual", { exact: true }).selectOption("fraction");
+  await t.getByLabel("On-screen text").fill("3/0");
+  assert.ok(
+    await t.getByRole("button", { name: "Render narrated MP4" }).isDisabled(),
+  );
+  await t.getByLabel("On-screen text").fill("3/4");
+  await t.getByAltText("Scene preview").waitFor();
+  await t.setViewportSize({ width: 390, height: 860 });
+  assert.ok(
+    await t.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+  );
+  assert.ok(
+    await t
+      .locator(".storyEditor")
+      .evaluate((el) => el.scrollHeight <= el.clientHeight + 1),
+  );
+  await t.locator(".storyEditor").screenshot({ path: ".vr/story-mobile.png" });
+  await t.setViewportSize({ width: 1360, height: 880 });
+  await click(t, "Move earlier");
+  await click(t, "Remove scene");
+  await click(t, "Scene 1");
   await click(t, "Animated cat teacher");
   await t.getByText("Use Higgsfield instead", { exact: true }).click();
   await t.getByText(/^Paid generation is off/).waitFor();
@@ -106,6 +131,21 @@ try {
   await t
     .getByText("Ready. Preview your clip below before continuing.")
     .waitFor({ timeout: 90000 });
+  await t.locator("video").waitFor();
+  const [job] = await (await t.request.get(base + "api/renders")).json();
+  assert.deepEqual(
+    job.storyboard.scenes.map((row) => row.presenter),
+    ["cat", "robot"],
+  );
+  const repeat = await t.request.post(base + "api/renders", {
+    data: job,
+    headers: { "X-Vidya": "school" },
+  });
+  assert.equal((await repeat.json()).id, job.id);
+  await click(t, "Animated owl teacher");
+  assert.equal(await t.locator("video").count(), 0);
+  await t.getByText("Recent clips", { exact: true }).click();
+  await t.getByRole("button", { name: /Marathi · Science · 2 scenes/ }).click();
   await t.locator("video").waitFor();
   await click(t, "Continue");
   for (const [k, v] of Object.entries({
@@ -247,6 +287,15 @@ try {
     /Forces and Motion/,
   );
   await click(t, "Continue");
+  await click(t, "Scene 2");
+  assert.equal(
+    await t
+      .getByRole("button", { name: "Animated robot teacher" })
+      .getAttribute("aria-pressed"),
+    "true",
+  );
+  await click(t, "Animated owl teacher");
+  await t.getByAltText("Scene preview").waitFor();
   assert.match(
     await t
       .getByPlaceholder("Write one short explanation in the selected language.")
@@ -258,10 +307,10 @@ try {
     /trolley/,
   );
   assert.equal(
-    await t.getByLabel("Animated demonstration").inputValue(),
+    await t.getByLabel("Visual", { exact: true }).inputValue(),
     "inertia",
   );
-  await t.screenshot({ path: ".vr/studio-v2.png", fullPage: true });
+  await t.screenshot({ path: ".vr/studio-v3.png", fullPage: true });
   await click(t, "Render narrated MP4");
   await t
     .getByText("Ready. Preview your clip below before continuing.")
