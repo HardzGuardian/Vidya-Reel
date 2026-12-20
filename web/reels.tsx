@@ -1,3 +1,4 @@
+import { Download } from "./packs";
 import { queue, useClip } from "./offline";
 import { Render } from "./render";
 import { Books, type Answer } from "./books";
@@ -995,6 +996,7 @@ function Post({
           </>
         )}
         {clip.error && <p>{clip.error}</p>}
+        <Download r={r} profile={c.user.practice_id} />
         {r.reported ? (
           <small>Sent to the school administrator.</small>
         ) : (

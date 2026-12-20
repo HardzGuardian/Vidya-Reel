@@ -23,6 +23,8 @@ def run():
             ("English", "circuit"),
         ]:
             continue
+        if len(sys.argv) > 1 and lang not in sys.argv[1:]:
+            continue
         start = perf_counter()
         path = target / (lang + "-" + scene + ".mp4")
         hook, example, *_ = LESSONS[scene][lang]

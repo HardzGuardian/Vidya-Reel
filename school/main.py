@@ -1,10 +1,13 @@
+import json
 import os
+import re
 import threading
 from contextlib import asynccontextmanager
+from hashlib import sha256
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
@@ -63,6 +66,18 @@ async def protect(req: Request, call_next):
 
 
 app.include_router(auth.router)
+
+
+@app.get("/offline-worker.js")
+def offline_worker():
+    html = (ROOT / "dist/school/index.html").read_text(encoding="utf8")
+    paths = re.findall(r'["\'](/assets/[a-zA-Z0-9_.-]+\.(?:js|css))["\']', html)
+    script = (ROOT / "school/offline-worker.js").read_text(encoding="utf8")
+    version = sha256((html + script).encode()).hexdigest()[:16]
+    return Response(
+        script.replace("__ASSETS__", json.dumps(paths)).replace("__BUILD__", version),
+        media_type="text/javascript",
+    )
 
 
 @app.get("/")

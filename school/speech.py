@@ -137,7 +137,7 @@ def synthesize(text, language, voice, pace):
                     "input_ids": np.array([[0, *ids, 0]], dtype=np.int64),
                     "style": styles[[min(len(ids), 509) if marathi else len(ids) - 1]],
                     "speed": np.array(
-                        [pace / 100 * (0.85 if marathi else 1)], dtype=np.float32
+                        [pace / 100 * (1.12 if marathi else 1)], dtype=np.float32
                     ),
                 },
             )

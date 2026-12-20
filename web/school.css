@@ -630,3 +630,26 @@ button:focus-visible {
 .learningProgress label {
   min-width: 0;
 }
+.downloadPack {
+  border: 1px solid #dfe8dd;
+  border-radius: 12px;
+  padding: 13px;
+  margin: 14px 0;
+}
+.offlineReader {
+  max-width: 470px;
+  margin: 30px auto;
+}
+.offlineReader video {
+  height: 46vh;
+  width: 100%;
+  background: #12342a;
+  border-radius: 14px;
+}
+.offlineReader .btn {
+  white-space: normal;
+}
+.offlineReader input,
+.downloadPack input {
+  width: 100%;
+}

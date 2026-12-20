@@ -1,3 +1,4 @@
+import { OfflineReader, prune } from "./packs";
 import { useSync } from "./offline";
 import { Games } from "./games";
 import { Books } from "./books";
@@ -420,6 +421,8 @@ function App() {
       ]);
       setRooms(groups);
       setReels(posts);
+      if (p.user.role === "student")
+        prune(p.user.practice_id, posts).catch(() => {});
       setPeople(users);
     } else {
       setRooms([]);
@@ -456,6 +459,7 @@ function App() {
     profile?.user?.role === "student" ? profile.user.practice_id : undefined,
     refresh,
   );
+  if (!profile && err) return <OfflineReader />;
   if (!profile)
     return (
       <div className="empty">

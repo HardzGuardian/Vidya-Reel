@@ -143,6 +143,10 @@ try {
       document.querySelector("video")?.currentSrc.includes("quality=low") &&
       document.querySelector("video").readyState >= 2,
   );
+  await s.getByText("Keep offline for 24 hours", { exact: true }).click();
+  await fill(s, "passphrase", "test-private-offline");
+  await click(s, "Download lesson");
+  await s.getByText(/^Saved on this device/).waitFor({ timeout: 25000 });
   await click(s, "Prepare offline practice");
   await s.getByText(/^Ready for offline practice/).waitFor();
   await s.context().setOffline(true);
@@ -163,6 +167,36 @@ try {
   await click(t, "← All reels");
   console.log(
     "PASS: offline playback and delayed quiz feedback, separated from online results",
+  );
+  await s.context().setOffline(true);
+  await s.reload();
+  await see(s, "VidyaReel · Offline");
+  await fill(s, "key", "wrong-passphrase");
+  await click(s, "Unlock lesson");
+  await see(s, "Check your passphrase or download the lesson again.");
+  await fill(s, "key", "test-private-offline");
+  await click(s, "Unlock lesson");
+  await see(s, "Why do we move forward?");
+  await s.waitForFunction(
+    () => document.querySelector("video")?.readyState >= 1,
+  );
+  await click(s, "Inertia");
+  await see(
+    s,
+    "Answer saved for sync. Sign in to the same account when online.",
+  );
+  await click(s, "Lock lesson");
+  await s.context().setOffline(false);
+  await s.getByText("Quick quiz", { exact: true }).waitFor({ timeout: 15000 });
+  await s.waitForFunction(
+    () => !Object.keys(localStorage).some((k) => k.startsWith("vr.offline.")),
+  );
+  await click(t, "Refresh");
+  await t.locator(".lessonEntry").click();
+  await t.getByText(/^2 offline practice attempts/).waitFor();
+  await click(t, "← All reels");
+  console.log(
+    "PASS: encrypted offline reload, wrong passphrase rejection, lesson playback and queued answer sync",
   );
   await checkGames(s, click, see);
   await stop();
