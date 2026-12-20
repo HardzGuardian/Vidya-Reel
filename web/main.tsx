@@ -1,3 +1,4 @@
+import { useSync } from "./offline";
 import { Games } from "./games";
 import { Books } from "./books";
 import { useEffect, useState, useRef, type FormEvent } from "react";
@@ -451,6 +452,10 @@ function App() {
   useEffect(() => {
     refresh().catch((e) => error(e.message));
   }, []);
+  const syncNotice = useSync(
+    profile?.user?.role === "student" ? profile.user.practice_id : undefined,
+    refresh,
+  );
   if (!profile)
     return (
       <div className="empty">
@@ -564,6 +569,7 @@ function App() {
             )}
           </header>
           {err && <div role="alert">{err}</div>}
+          {syncNotice && <p role="status">{syncNotice}</p>}
           {page === "Play" ? (
             <Games c={c} />
           ) : page === "Ask" ? (

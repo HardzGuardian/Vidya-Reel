@@ -31,6 +31,7 @@ export type Reel = {
   explanation?: string;
   state: string;
   attempts?: number;
+  offline_rounds?: number;
   answered?: number;
   successes?: number;
   saved?: boolean;

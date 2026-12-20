@@ -1,3 +1,4 @@
+import { queue, useClip } from "./offline";
 import { Render } from "./render";
 import { Books, type Answer } from "./books";
 import { useState, useRef, useEffect, type FormEvent } from "react";
@@ -416,6 +417,10 @@ export function Library({ c }: { c: Context }) {
             {r.answered} students · {r.attempts} attempts · {r.successes}{" "}
             correct
           </b>
+          <small>
+            {r.offline_rounds} offline practice attempts · excluded from online
+            results
+          </small>
           {r.state === "blocked" && !admin ? (
             <p>Blocked by the school administrator.</p>
           ) : (
@@ -653,12 +658,28 @@ function Post({
       choice: number;
     }>(),
     [request, renew] = useState(crypto.randomUUID());
+  const clip = useClip(r.id);
+  const [queued, pending] = useState(false),
+    [failed, fail] = useState(false);
+  useEffect(() => {
+    const synced = (event: Event) => {
+      const data = (event as CustomEvent).detail;
+      if (data.request_id === request) {
+        pending(false);
+        set(data);
+      }
+    };
+    window.addEventListener("syncedQuiz", synced);
+    return () => window.removeEventListener("syncedQuiz", synced);
+  }, [request]);
   function begin() {
     video.current?.pause();
     toggle(true);
   }
   function replay() {
     toggle(false);
+    pending(false);
+    fail(false);
     set(undefined);
     renew(crypto.randomUUID());
     if (video.current) {
@@ -667,6 +688,16 @@ function Post({
     }
   }
   function respond(choice: number) {
+    fail(false);
+    if (!navigator.onLine || clip.url) {
+      try {
+        queue(c.user.practice_id, r.id, choice, request);
+        pending(true);
+      } catch {
+        fail(true);
+      }
+      return;
+    }
     c.run(async () => {
       const result = await api<{ correct: number; explanation: string }>(
         "reels/" + r.id + "/attempts",
@@ -735,7 +766,7 @@ function Post({
           preload="auto"
           controls
           playsInline
-          src={media(r.id)}
+          src={clip.url || media(r.id)}
           onEnded={begin}
           onError={() => c.run(async () => {}, "Checking media access…")}
         />
@@ -746,7 +777,7 @@ function Post({
               {r.choices.map((s, i) => (
                 <button
                   key={i}
-                  disabled={!!answer || c.busy}
+                  disabled={!!answer || queued || c.busy}
                   className={
                     answer?.correct === i
                       ? "right"
@@ -759,6 +790,12 @@ function Post({
                   {"ABC"[i]}. {s}
                 </button>
               ))}
+              {queued && (
+                <p>Answer saved. Feedback will appear after syncing.</p>
+              )}
+              {failed && (
+                <p>Couldn’t save this answer. Check browser storage.</p>
+              )}
               {answer && (
                 <p>
                   <b>
@@ -810,6 +847,27 @@ function Post({
       <details>
         <summary>Source and reporting</summary>
         <p>{r.source}</p>
+        {clip.url ? (
+          <p>
+            Ready for offline practice. Stay on this reel. Your answer syncs
+            when connected.
+          </p>
+        ) : (
+          <>
+            <button
+              className="btn"
+              disabled={clip.working}
+              onClick={clip.prepare}
+            >
+              {clip.working ? "Loading video…" : "Prepare offline practice"}
+            </button>
+            <small>
+              Keep this reel open. Practice counts separately from online
+              quizzes.
+            </small>
+          </>
+        )}
+        {clip.error && <p>{clip.error}</p>}
         {r.reported ? (
           <small>Sent to the school administrator.</small>
         ) : (

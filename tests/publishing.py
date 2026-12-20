@@ -86,7 +86,23 @@ def check_publication(admin, t, s, client, signup, login, tmp_path):
     assert s.put(root + "/activity", json={"action": "saved", "value": True}).is_success
     assert s.get("/api/reels").json()[0]["saved"]
     assert t.get("/api/reels").json()[0]["attempts"] == 1
+    offline = {
+        "choice": 1,
+        "request_id": str(uuid.uuid4()),
+        "offline_profile": s.get("/api/me").json()["user"]["practice_id"],
+    }
+    assert (
+        s.post(
+            root + "/attempts", json={**offline, "offline_profile": str(uuid.uuid4())}
+        ).status_code
+        == 403
+    )
+    for _ in range(2):
+        assert s.post(root + "/attempts", json=offline).is_success
+    stats = t.get("/api/reels").json()[0]
+    assert stats["offline_rounds"] == 1 and stats["attempts"] == 1
     assert admin.put(root, json={"action": "block"}).is_success
+    assert s.post(root + "/attempts", json=offline).status_code == 404
     assert t.put(root, json={"action": "publish", "reviewed": True}).status_code == 403
     assert s.get(root + "/media").status_code == 404
     assert admin.put(root, json={"action": "return"}).is_success

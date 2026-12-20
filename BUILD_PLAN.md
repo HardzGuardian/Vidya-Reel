@@ -1,5 +1,7 @@
 # VidyaReel | Full project build plan
 
+See [the implementation record](EXECUTION.md) for verified milestones. M1 used three isolated browser contexts on one PC and a private local media directory.
+
 **Proposed first release** — A private, multi-user learning platform for one school. Verified teachers post short, syllabus-based AI videos to their classes. Students watch, answer, ask questions, play and revise. Administrators verify staff and moderate content.
 
 **First proof of progress** — Sign in on two devices with different accounts. A teacher posts a real video and a question. A student sees the post, answers and receives an explanation. The teacher sees the attempt. Refresh both devices and restart the server. The result must survive. This is the first milestone, not the release finish line.
@@ -95,14 +97,14 @@ Run a small voice and character feasibility test early in M1 once a spending lim
 
 Complete these in dependency order. Each item has an observable result.
 
-- [ ] **VR-01** — Preserve the prototype baseline, isolate demo fixtures, add reproducible setup, linting and automated test commands.
-- [ ] **VR-02** — Start PostgreSQL with pgvector and private development object storage. Apply migrations to an empty database and verify restore.
-- [ ] **VR-03** — Create the first school and admin through a one-time setup command. Implement sign-in, sign-out, session expiry, recovery and staff verification.
-- [ ] **VR-04** — Let an approved teacher create a class and invite students through expiring codes. Test rejected and revoked access.
-- [ ] **VR-05** — Store one teacher-owned draft, media file, three-choice quiz and source attribution. Validate the file and play it from a second teacher session.
-- [ ] **VR-06** — Require teacher review to publish. Return only published revisions for enrolled students. Enforce access on direct media requests.
-- [ ] **VR-07** — Submit an attempt with a unique request ID. Grade it on the server, record it once, return an explanation, and display the result on the teacher dashboard.
-- [ ] **VR-08** — Exercise two separate accounts in independent browsers, restart the service, verify persistence, then unpublish and verify withdrawal.
+- [x] **VR-01** — Preserve the prototype baseline, isolate demo fixtures, add reproducible setup, linting and automated test commands.
+- [x] **VR-02** — Start PostgreSQL with pgvector and private development object storage. Apply migrations to an empty database and verify restore.
+- [x] **VR-03** — Create the first school and admin through a one-time setup command. Implement sign-in, sign-out, session expiry, recovery and staff verification.
+- [x] **VR-04** — Let an approved teacher create a class and invite students through expiring codes. Test rejected and revoked access.
+- [x] **VR-05** — Store one teacher-owned draft, media file, three-choice quiz and source attribution. Validate the file and play it from a second teacher session.
+- [x] **VR-06** — Require teacher review to publish. Return only published revisions for enrolled students. Enforce access on direct media requests.
+- [x] **VR-07** — Submit an attempt with a unique request ID. Grade it on the server, record it once, return an explanation, and display the result on the teacher dashboard.
+- [x] **VR-08** — Exercise two separate accounts in independent browsers, restart the service, verify persistence, then unpublish and verify withdrawal.
 
 ## 7. AI quality and cost controls
 
@@ -132,11 +134,11 @@ Reserve the estimated spend atomically before submission. Persist the provider r
 
 ## 8. Release checklist
 
-- [ ] No demo role selector, generated engagement numbers, test accounts, example textbook citations or simulated jobs in the school environment.
+- [x] No demo role selector, generated engagement numbers, test accounts, example textbook citations or simulated jobs in the school environment.
 - [ ] A verified teacher can create a reel from text and from an image, review citations, render through the real API, edit, publish and withdraw it.
 - [ ] A student can sign in on a second device, watch the correct class feed, switch quality, view captions, practice, ask a cited question and resume later.
 - [ ] Quiz scores, saves, media, moderation and budgets survive restart and are isolated by class and user. Tests include disabled users, direct file access and duplicate requests.
-- [ ] Complete a chess puzzle, play a legal game against the computer, resume after closing the app and finish a round of each mini-game offline. Sync results once on reconnect. Verify that optional game results do not change subject grades.
+- [x] Complete a chess puzzle, play a legal game against the computer, resume after closing the app and finish a round of each mini-game offline. Sync results once on reconnect. Verify that optional game results do not change subject grades.
 - [ ] A school admin can verify teachers, review reports, remove content, inspect spending and restore data. No external provider secrets are shipped to browsers.
 - [ ] Test the original SRS target of retrieval under two seconds separately from answer generation. Record median and 95th-percentile times, render latency, output size and cost per accepted reel.
 - [ ] Test accessible keyboard and touch navigation, reduced motion, captions, Marathi and Hindi text, weak connections and downloaded lesson playback. Explain that previously exported files cannot be remotely recalled.

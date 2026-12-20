@@ -30,6 +30,7 @@ class Draft(BaseModel):
 
 
 class Submission(BaseModel):
+    offline_profile: uuid.UUID | None = None
     request_id: uuid.UUID
     choice: int = Field(ge=0, le=2)
 
@@ -181,9 +182,10 @@ def listing(u=Depends(user), db=Depends(database)):
         p = (u["id"], u["id"], u["id"], u["id"], *p)
     else:
         fields += """,r.correct,r.explanation,r.citation,
-          (select count(distinct student) from attempts where reel=r.id) answered,
-          (select count(*) from attempts where reel=r.id) attempts,
-          (select count(*) from attempts where reel=r.id and right_answer) successes"""
+          (select count(distinct student) from attempts where reel=r.id and not offline) answered,
+          (select count(*) from attempts where reel=r.id and not offline) attempts,
+          (select count(*) from attempts where reel=r.id and offline) offline_rounds,
+          (select count(*) from attempts where reel=r.id and right_answer and not offline) successes"""
         if u["role"] == "admin":
             fields += """,array(select reason from reports where reel=r.id and resolved_at is null order by created_at desc) as reports"""
         joins = ""
@@ -305,10 +307,23 @@ def moderate(rid: int, x: Decision, u=Depends(user), db=Depends(database)):
 @router.post("/{rid}/attempts")
 def attempt(rid: int, x: Submission, u=student, db=Depends(database)):
     row = authorized(db, u, rid, " for share of r")
+    if x.offline_profile is not None:
+        require(
+            x.offline_profile == u["practice_id"],
+            "Sign in with the original student account.",
+            403,
+        )
     db.execute(
-        """insert into attempts(student,request_id,reel,choice,right_answer) values(%s,%s,%s,%s,%s)
+        """insert into attempts(student,request_id,reel,choice,right_answer,offline) values(%s,%s,%s,%s,%s,%s)
     on conflict(student,request_id) do nothing""",
-        (u["id"], x.request_id, rid, x.choice, row["correct"] == x.choice),
+        (
+            u["id"],
+            x.request_id,
+            rid,
+            x.choice,
+            row["correct"] == x.choice,
+            x.offline_profile is not None,
+        ),
     )
     saved = db.execute(
         "select reel,choice from attempts where student=%s and request_id=%s",

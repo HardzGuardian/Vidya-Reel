@@ -131,6 +131,31 @@ try {
   await click(s, "Quick quiz");
   await click(s, "A. Inertia");
   await see(s, "Correct!");
+  await s
+    .locator("summary")
+    .filter({ hasText: "Source and reporting" })
+    .click();
+  await click(s, "Prepare offline practice");
+  await s.getByText(/^Ready for offline practice/).waitFor();
+  await s.context().setOffline(true);
+  await click(s, "Replay");
+  await s.waitForFunction(
+    () =>
+      document.querySelector("video")?.currentSrc.startsWith("blob:") &&
+      document.querySelector("video")?.readyState >= 2,
+  );
+  await click(s, "Quick quiz");
+  await click(s, "A. Inertia");
+  await s.getByText(/^Answer saved/).waitFor();
+  await s.context().setOffline(false);
+  await see(s, "Correct!");
+  await click(t, "Refresh");
+  await t.locator(".lessonEntry").click();
+  await t.getByText(/^1 offline practice attempts/).waitFor();
+  await click(t, "← All reels");
+  console.log(
+    "PASS: offline playback and delayed quiz feedback, separated from online results",
+  );
   await checkGames(s, click, see);
   await stop();
   await start();
@@ -185,8 +210,16 @@ try {
   await click(t, "Continue");
   await click(t, "Save draft");
   await t
-    .getByText("Explain Inertia", { exact: true })
+    .locator(".lessonEntry")
+    .filter({ hasText: "Explain Inertia" })
     .waitFor({ timeout: 30000 });
+  await t.reload();
+  await t
+    .locator(".lessonEntry")
+    .filter({ hasText: "Explain Inertia" })
+    .click();
+  await see(t, "Forces and Motion · Test edition · p. 1");
+  await see(t, "Publish to class");
   console.log(
     "PASS: reviewed text, source-derived prompt, cited script, generated quiz, English animated MP4, saved draft",
   );
@@ -194,6 +227,11 @@ try {
   console.log(
     "PASS: 3 browser contexts, publication, grade, restart, withdrawal",
   );
+} catch (e) {
+  for (const context of browser.contexts())
+    for (const page of context.pages())
+      console.log((await page.locator("body").innerText()).slice(0, 700));
+  throw e;
 } finally {
   await browser.close();
   await stop();
